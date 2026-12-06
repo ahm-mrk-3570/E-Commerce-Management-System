@@ -12,7 +12,7 @@ public class Product {
     private final String description;
     private BigDecimal price;
     private volatile int stock;
-    private final Category category;
+    private Category category;
     private ProductStatus status;
     /* FIELDS */
 
@@ -22,21 +22,21 @@ public class Product {
         this.id = UUID.randomUUID();
 
         /* Name Validation */
-        if (!name.isEmpty())
+        if (!name.isBlank())
             this.name = name;
         else
             throw new IllegalArgumentException("Name must be something");
         /* Name Validation */
 
         /* Description Validation */
-        if (!description.isEmpty())
+        if (!description.isBlank())
             this.description = description;
         else
             throw new IllegalArgumentException("Description must be something");
         /* Description Validation */
 
         /* Price Validation */
-        if (price.compareTo(BigDecimal.ZERO) < 0)
+        if (price.compareTo(BigDecimal.ZERO) > 0)
             this.price = price;
         else
             throw new IllegalArgumentException("Price must be positive");
@@ -49,8 +49,19 @@ public class Product {
             throw new IllegalArgumentException("Stock must be positive");
         /* Stock Validation */
 
-        this.category = category;
-        this.status = status;
+        /* Category Validation */
+        if (category == null)
+            this.returnNullException();
+        else
+            this.category = category;
+        /* Category Validation */
+
+        /* Status Validation */
+        if (status == null)
+            this.returnNullException();
+        else
+            this.status = status;
+        /* Status Validation */
     }
     /* CONSTRUCTOR */
 
@@ -73,6 +84,10 @@ public class Product {
 
     /* METHODS */
     public void updatePrice(BigDecimal price) {
+        if (price.compareTo(null) == 0) {
+            throw new NullPointerException("price argument must not be null");
+        }
+
         if (price.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("new price must be greater than ZERO");
 
@@ -92,20 +107,28 @@ public class Product {
     }
 
     public synchronized void decreaseStockCount() {
-        if (this.stock == 0) {
-            System.out.println("Product stock must be greater than ZERO");
-        } else
+        if (this.stock == 0)
+            throw new IllegalArgumentException("Product stock must be greater than ZERO");
+        else {
             this.stock--;
+            System.out.println("Product stock decreased successfully");
+        }
 
-        System.out.println("Product stock decreased successfully");
     }
 
     public void updateStatus(ProductStatus status) {
+        if (status == null)
+            throw new NullPointerException("Null value is not a valid argument");
+
         this.status = status;
     }
 
     public boolean isAvailable() {
         return this.stock > 0 && this.status == ProductStatus.ACTIVE;
+    }
+
+    private void returnNullException() {
+        throw new NullPointerException("Null value is not a valid argument");
     }
 
     /* METHODS */
