@@ -4,20 +4,28 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 public class CartItem {
-    private UUID id;
-    private Product product;
-    private int quantity;
+    /* FIELDS */
+    private final UUID id;
+    private final Product product;
+    private volatile int quantity;
+    /* FIELDS */
 
+    /* CONSTRUCTOR */
     public CartItem(Product product, int quantity) {
+        if (product == null)
+            this.returnNullException();
+
         this.id = UUID.randomUUID();
         this.product = product;
 
         if (quantity > 0)
             this.quantity = quantity;
         else
-            throw new IllegalArgumentException("Quantity must be positive");
+            throw new IllegalArgumentException("Quantity must be greater than ZERO");
     }
+    /* CONSTRUCTOR */
 
+    /* GETTERS */
     public UUID getId() {
         return id;
     }
@@ -25,11 +33,15 @@ public class CartItem {
     public Product getProduct() { return product; }
 
     public int getQuantity() { return quantity; }
+    /* GETTERS */
 
-    public synchronized void increaseQuantity() { this.quantity++; }
+    /* METHODS */
+    public synchronized void increaseQuantity() {
+        this.quantity = Math.addExact(this.quantity, 1);
+    }
 
     public synchronized void decreaseQuantity() {
-        if (this.quantity == 0)
+        if (this.quantity == 1)
             throw new IllegalArgumentException("Item quantity must be greater than ZERO");
         else
             this.quantity--;
@@ -37,15 +49,19 @@ public class CartItem {
 
     public BigDecimal getSubtotal() {
         BigDecimal productPrice = product.getPrice();
-        BigDecimal subtotal = productPrice.multiply(BigDecimal.valueOf(quantity));
-        return subtotal;
+        return productPrice.multiply(BigDecimal.valueOf(quantity));
     }
 
     public void updateQuantity(int quantity) {
-        if (quantity < 0) {
-            throw new IllegalArgumentException("quantity must be equal to ZERO or greater than ZERO");
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantity must be greater than ZERO");
         }
 
         this.quantity = quantity;
     }
+
+    private void returnNullException() {
+        throw new NullPointerException("Null value is not a valid argument");
+    }
+    /* METHODS */
 }

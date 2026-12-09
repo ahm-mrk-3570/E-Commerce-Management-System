@@ -4,20 +4,26 @@ import java.util.UUID;
 
 public final class Category {
     /* FIELDS */
-    private UUID id;
+    private final UUID id;
     private String name;
     private String description;
     /* FIELDS */
 
     /* CONSTRUCTOR */
     public Category(UUID id, String name, String description) {
+        if (id == null || name == null || description == null)
+            this.returnNullException();
+
         this.id = id;
+        if (name.isBlank() || description.isBlank())
+            throw new IllegalArgumentException("Plaese fill out the form.");
+
         this.name = name;
         this.description = description;
     }
     /* CONSTRUCTOR */
 
-    /* METHODS */
+    /* GETTERS */
     public UUID getId() {
         return id;
     }
@@ -29,21 +35,35 @@ public final class Category {
     public String getDescription() {
         return description;
     }
+    /* GETTERS */
 
-    private void isEmpty(String str) {
-        if (str.isEmpty()) {
+    /* METHODS */
+    private void validateNotBlank(String str) {
+        if (str == null)
+            this.returnNullException();
+
+        if (str.isBlank()) {
             throw new IllegalArgumentException("please enter the name");
         }
     }
 
     public void updateName(String name) {
-        isEmpty(name);
+        if (name == null)
+            this.returnNullException();
+        validateNotBlank(name);
         this.name = name;
     }
 
     public void updateDescription(String description) {
-        isEmpty(description);
+        if (description == null)
+            this.returnNullException();
+
+        validateNotBlank(description);
         this.description = description;
+    }
+
+    private void returnNullException() {
+        throw new NullPointerException("Null value is not a valid argument");
     }
     /* METHODS */
 }

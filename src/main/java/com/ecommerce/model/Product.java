@@ -12,56 +12,43 @@ public class Product {
     private final String description;
     private BigDecimal price;
     private volatile int stock;
-    private Category category;
+    private final Category category;
     private ProductStatus status;
     /* FIELDS */
 
     /* CONSTRUCTOR */
-    public Product(String name, String description, BigDecimal price,
-                   int stock, Category category, ProductStatus status) {
+    public Product(String name, String description, BigDecimal price, int stock, Category category) {
         this.id = UUID.randomUUID();
 
+        if (name == null || description == null || price == null || category == null)
+            this.returnNullException();
+
         /* Name Validation */
-        if (!name.isBlank())
-            this.name = name;
-        else
-            throw new IllegalArgumentException("Name must be something");
+        if (name.isBlank())
+            throw new IllegalArgumentException("Name must not be empty");
         /* Name Validation */
 
         /* Description Validation */
-        if (!description.isBlank())
-            this.description = description;
-        else
-            throw new IllegalArgumentException("Description must be something");
+        if (description.isBlank())
+            throw new IllegalArgumentException("Description must not be empty");
         /* Description Validation */
 
         /* Price Validation */
-        if (price.compareTo(BigDecimal.ZERO) > 0)
-            this.price = price;
-        else
+        if (price.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("Price must be positive");
         /* Price Validation */
 
         /* Stock Validation */
-        if (stock >= 0)
-            this.stock = stock;
-        else
+        if (stock < 0)
             throw new IllegalArgumentException("Stock must be positive");
         /* Stock Validation */
 
-        /* Category Validation */
-        if (category == null)
-            this.returnNullException();
-        else
-            this.category = category;
-        /* Category Validation */
-
-        /* Status Validation */
-        if (status == null)
-            this.returnNullException();
-        else
-            this.status = status;
-        /* Status Validation */
+        this.name = name;
+        this.description = description;
+        this.price = price;
+        this.stock = stock;
+        this.category = category;
+        this.status = this.stock == 0 ? ProductStatus.INACTIVE : ProductStatus.ACTIVE;
     }
     /* CONSTRUCTOR */
 
@@ -83,9 +70,9 @@ public class Product {
     /* GETTERS */
 
     /* METHODS */
-    public void updatePrice(BigDecimal price) {
-        if (price.compareTo(null) == 0) {
-            throw new NullPointerException("price argument must not be null");
+    public synchronized void updatePrice(BigDecimal price) {
+        if (price == null) {
+            this.returnNullException();
         }
 
         if (price.compareTo(BigDecimal.ZERO) <= 0)
@@ -98,30 +85,40 @@ public class Product {
         if (count < 0)
             throw new IllegalArgumentException("stock count must be ZERO or greater than ZERO");
 
+        if (count == 0)
+            this.status = ProductStatus.INACTIVE;
+
         this.stock = count;
+
+        if (stock > 0)
+            this.status = ProductStatus.ACTIVE;
     }
 
     public synchronized void increaseStockCount() {
-        this.stock++;
+        this.stock = Math.addExact(this.stock, 1);
+        if (this.stock == 1)
+            this.status = ProductStatus.ACTIVE;
         System.out.println("Product stock increased successfully");
     }
 
     public synchronized void decreaseStockCount() {
         if (this.stock == 0)
-            throw new IllegalArgumentException("Product stock must be greater than ZERO");
+            throw new IllegalArgumentException("Product stock must be greater oe equal than ZERO");
         else {
             this.stock--;
+            if (this.stock == 0)
+                this.status = ProductStatus.INACTIVE;
             System.out.println("Product stock decreased successfully");
         }
 
     }
 
-    public void updateStatus(ProductStatus status) {
-        if (status == null)
-            throw new NullPointerException("Null value is not a valid argument");
-
-        this.status = status;
-    }
+//    public void updateStatus(ProductStatus status) {
+//        if (status == null)
+//            throw new NullPointerException("Null value is not a valid argument");
+//
+//        this.status = status;
+//    }
 
     public boolean isAvailable() {
         return this.stock > 0 && this.status == ProductStatus.ACTIVE;

@@ -2,39 +2,40 @@ package com.ecommerce.model;
 
 import com.ecommerce.model.enums.PaymentMethod;
 import com.ecommerce.model.enums.PaymentStatus;
-import com.ecommerce.model.enums.ProductStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 public class Payment {
-    private UUID id;
-    private UUID orderId;
-    private BigDecimal amount;
-    private PaymentMethod method;
+    /* FIELDS */
+    private final UUID id;
+    private final UUID orderId;
+    private final BigDecimal amount;
+    private final PaymentMethod method;
     private PaymentStatus status;
-    private UUID transactionId;
-    private LocalDateTime createdAt;
+    private final UUID transactionId;
+    private final LocalDateTime createdAt;
+    /* FIELDS */
 
-    public Payment(Order order, BigDecimal amount, PaymentMethod method, PaymentStatus status) {
+    /* CONSTRUCTOR */
+    public Payment(Order order, BigDecimal amount, PaymentMethod method) {
+        if (order == null || amount == null || method == null)
+            this.returnNullException();
+
         this.id = UUID.randomUUID();
         this.orderId = order.getId();
+        if (amount.compareTo(BigDecimal.ZERO) <= 0)
+            throw new IllegalArgumentException("amount must be greater than ZERO");
         this.amount = amount;
         this.method = method;
-        this.status = status;
+        this.status = PaymentStatus.PENDING;
         this.transactionId = UUID.randomUUID();
         this.createdAt = LocalDateTime.now();
     }
+    /* CONSTRUCTOR */
 
-    public void updateStatus(PaymentStatus status) {
-        this.status = status;
-    }
-
-    public boolean isSuccessful() {
-        return this.status == PaymentStatus.SUCCESS;
-    }
-
+    /* GETTERS */
     public UUID getId() {
         return id;
     }
@@ -62,4 +63,41 @@ public class Payment {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+    /* GETTERS */
+
+    /* METHODS */
+    public void updateStatus(PaymentStatus newStatus) {
+        if (newStatus == null) {
+            throw new IllegalArgumentException("Payment status cannot be null");
+        }
+
+        switch (this.status) {
+            case PENDING -> {
+                if (newStatus != PaymentStatus.SUCCESS &&
+                        newStatus != PaymentStatus.FAILED) {
+                    throw new IllegalArgumentException("Invalid payment status transition");
+                }
+            }
+
+            case SUCCESS -> {
+                if (newStatus != PaymentStatus.REFUNDED) {
+                    throw new IllegalArgumentException("Invalid payment status transition");
+                }
+            }
+
+            case FAILED, REFUNDED ->
+                    throw new IllegalArgumentException("Payment status cannot be changed");
+        }
+
+        this.status = newStatus;
+    }
+
+    public boolean isSuccessful() {
+        return this.status == PaymentStatus.SUCCESS;
+    }
+
+    private void returnNullException() {
+        throw new NullPointerException("Null value is not a valid argument");
+    }
+    /* METHODS */
 }

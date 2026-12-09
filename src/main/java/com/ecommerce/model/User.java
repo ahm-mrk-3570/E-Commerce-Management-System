@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public abstract class User {
+    /* FIELDS */
     private final UUID id;
     private String firstName;
     private String lastName;
@@ -13,21 +14,27 @@ public abstract class User {
     private String passwordHash;
     private final LocalDateTime createdAt;
     private final UserRole role;
+    /* FIELDS */
 
+    /* CONSTRUCTOR */
     public User(String firstName, String lastName, String email, String password, UserRole role) {
+        if (firstName == null || lastName == null || email == null ||
+                password == null || role == null)
+            this.returnNullException();
+
         this.id = UUID.randomUUID();
         /* firstName Validation */
-        if (!firstName.isEmpty())
+        if (!firstName.isBlank())
             this.firstName = firstName;
         else
             throw new IllegalArgumentException("firstName must not be empty");
         /* firstName Validation */
 
         /* lastName Validation */
-        if (!lastName.isEmpty())
+        if (!lastName.isBlank())
             this.lastName = lastName;
         else
-            throw new IllegalArgumentException("firstName must not be empty");
+            throw new IllegalArgumentException("lastName must not be empty");
         /* lastName Validation */
 
         /* email Validation */
@@ -37,20 +44,11 @@ public abstract class User {
         this.passwordHash = hashPassword(password);
 
         this.createdAt = LocalDateTime.now();
-
-
         this.role = role;
     }
+    /* CONSTRUCTOR */
 
-    private String hashPassword(String password) {
-        /* Logic */
-        return password;
-    }
-
-    public void updatePassword() {
-        /* Logic */
-    }
-
+    /* GETTERS */
     public UUID getId() {
         return id;
     }
@@ -71,12 +69,28 @@ public abstract class User {
         return createdAt;
     }
 
+    public UserRole getRole() {
+        return this.role;
+    }
+    /* GETTERS */
+
+    /* METHODS */
+    private String hashPassword(String password) {
+        /* Logic */
+        return password;
+    }
+
+    public void updatePassword() {
+        /* Logic */
+    }
+
     @Override
     public String toString() {
         return String.format("This Account Belonging to %s %s", getFirstName(), getLastName());
     }
 
-    public UserRole getRole() {
-        return this.role;
+    private void returnNullException() {
+        throw new NullPointerException("Null value is not a valid argument");
     }
+    /* METHODS */
 }
