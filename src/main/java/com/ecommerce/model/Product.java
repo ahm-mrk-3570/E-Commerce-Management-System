@@ -8,8 +8,8 @@ import java.util.UUID;
 public class Product {
     /* FIELDS */
     private final UUID id;
-    private final String name;
-    private final String description;
+    private String name;
+    private String description;
     private BigDecimal price;
     private volatile int stock;
     private final Category category;
@@ -17,10 +17,11 @@ public class Product {
     /* FIELDS */
 
     /* CONSTRUCTOR */
-    public Product(String name, String description, BigDecimal price, int stock, Category category) {
+    public Product(String name, String description, BigDecimal price, int stock,
+                   Category category, ProductStatus status) {
         this.id = UUID.randomUUID();
 
-        if (name == null || description == null || price == null || category == null)
+        if (name == null || description == null || price == null || category == null || status == null)
             this.returnNullException();
 
         /* Name Validation */
@@ -35,12 +36,12 @@ public class Product {
 
         /* Price Validation */
         if (price.compareTo(BigDecimal.ZERO) <= 0)
-            throw new IllegalArgumentException("Price must be positive");
+            throw new IllegalArgumentException("Price must be greater than ZERO");
         /* Price Validation */
 
         /* Stock Validation */
         if (stock < 0)
-            throw new IllegalArgumentException("Stock must be positive");
+            throw new IllegalArgumentException("Stock must be greater or equal to ZERO");
         /* Stock Validation */
 
         this.name = name;
@@ -48,7 +49,7 @@ public class Product {
         this.price = price;
         this.stock = stock;
         this.category = category;
-        this.status = this.stock == 0 ? ProductStatus.INACTIVE : ProductStatus.ACTIVE;
+        this.status = status;
     }
     /* CONSTRUCTOR */
 
@@ -70,6 +71,26 @@ public class Product {
     /* GETTERS */
 
     /* METHODS */
+    public void updateName(String newName) {
+        if (newName == null)
+            this.returnNullException();
+
+        if (newName.isBlank())
+            throw new IllegalArgumentException("New Name must not be Empty");
+
+        this.name = newName;
+    }
+
+    public void updateDescription(String newDescription) {
+        if (newDescription == null)
+            this.returnNullException();
+
+        if (newDescription.isBlank())
+            throw new IllegalArgumentException("New Description must not be Empty");
+
+        this.description = newDescription;
+    }
+
     public synchronized void updatePrice(BigDecimal price) {
         if (price == null) {
             this.returnNullException();
@@ -81,24 +102,32 @@ public class Product {
         this.price = price;
     }
 
+    public synchronized void updateStatus(ProductStatus status) {
+        if (status == null)
+            this.returnNullException();
+
+        if (this.status == status)
+            throw new IllegalArgumentException(String.format("This product is %s", status));
+
+        this.status = status;
+    }
+
     public synchronized void updateStock(int count) {
         if (count < 0)
             throw new IllegalArgumentException("stock count must be ZERO or greater than ZERO");
 
-        if (count == 0)
-            this.status = ProductStatus.INACTIVE;
-
         this.stock = count;
-
-        if (stock > 0)
-            this.status = ProductStatus.ACTIVE;
     }
 
     public synchronized void increaseStockCount() {
         this.stock = Math.addExact(this.stock, 1);
-        if (this.stock == 1)
-            this.status = ProductStatus.ACTIVE;
-        System.out.println("Product stock increased successfully");
+    }
+
+    public synchronized void increaseStockCount(int quantity) {
+        if (quantity <= 0)
+            throw new IllegalArgumentException("New Stock Quantity must be greater than ZERO");
+
+        this.stock = Math.addExact(this.stock, quantity);
     }
 
     public synchronized void decreaseStockCount() {
@@ -106,19 +135,20 @@ public class Product {
             throw new IllegalArgumentException("Product stock must be greater oe equal than ZERO");
         else {
             this.stock--;
-            if (this.stock == 0)
-                this.status = ProductStatus.INACTIVE;
-            System.out.println("Product stock decreased successfully");
         }
-
     }
 
-//    public void updateStatus(ProductStatus status) {
-//        if (status == null)
-//            throw new NullPointerException("Null value is not a valid argument");
-//
-//        this.status = status;
-//    }
+    public synchronized void decreaseStockCount(int quantity) {
+        if (quantity <= 0)
+            throw new IllegalArgumentException("New Stock Quantity must be greater than ZERO");
+
+        if (this.stock < quantity)
+            throw new IllegalArgumentException("Insufficient stock");
+
+        else {
+            this.stock -= quantity;
+        }
+    }
 
     public boolean isAvailable() {
         return this.stock > 0 && this.status == ProductStatus.ACTIVE;
@@ -129,4 +159,28 @@ public class Product {
     }
 
     /* METHODS */
+
+    /* OVERRIDE METHODS */
+
+    @Override
+    public String toString() {
+        return String.format(
+                """
+                {
+                    Product Name: %s
+                    Product Description: %s
+                    Product Price: %s
+                    Product Stock: %d
+                    Product Status: %s
+                    Product Category:
+                        {
+                            Category Name: %s
+                            Category Description: %s
+                        }
+                }
+                """,
+                this.name, this.description, this.price, this.stock, this.status, this.category.getName(), this.category.getDescription()
+        );
+    }
+    /* OVERRIDE METHODS */
 }

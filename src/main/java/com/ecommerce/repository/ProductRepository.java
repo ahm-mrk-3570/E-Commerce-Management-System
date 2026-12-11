@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ProductRepository extends Repository<Product, UUID> {
-    Optional<Product> findByName(String name);
+    List<Product> findByName(String name);
     List<Product> findByCategoryId(UUID categoryID);
     List<Product> findByStatus(ProductStatus status);
     List<Product> findAvailableProducts();
