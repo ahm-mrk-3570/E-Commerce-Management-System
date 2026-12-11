@@ -10,11 +10,11 @@ public final class Category {
     /* FIELDS */
 
     /* CONSTRUCTOR */
-    public Category(UUID id, String name, String description) {
-        if (id == null || name == null || description == null)
+    public Category(String name, String description) {
+        if (name == null || description == null)
             this.returnNullException();
 
-        this.id = id;
+        this.id = UUID.randomUUID();
         if (name.isBlank() || description.isBlank())
             throw new IllegalArgumentException("Plaese fill out the form.");
 
@@ -66,4 +66,17 @@ public final class Category {
         throw new NullPointerException("Null value is not a valid argument");
     }
     /* METHODS */
+
+    /* Override Methods */
+
+    @Override
+    public String toString() {
+        return String.format(
+                """
+                Category Name: %s
+                Category Description: %s
+                """,
+                this.name, this.description);
+    }
+    /* Override Methods */
 }
