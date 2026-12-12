@@ -3,6 +3,7 @@ package com.ecommerce.model;
 import com.ecommerce.model.enums.UserRole;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 public abstract class User {
@@ -80,8 +81,26 @@ public abstract class User {
         return password;
     }
 
-    public void updatePassword() {
-        /* Logic */
+    public void updateFirstName(String newFirstName) {
+        Objects.requireNonNull(newFirstName, "FirstName must not be null");
+        if (newFirstName.isBlank()) throw new IllegalArgumentException("FirstName must not be empty");
+        this.firstName = newFirstName;
+    }
+
+    public void updateLastName(String newLastName) {
+        Objects.requireNonNull(newLastName, "LastName must not be null");
+        if (newLastName.isBlank()) throw new IllegalArgumentException("LastName must not be empty");
+        this.firstName = newLastName;
+    }
+
+    public void updateEmail(String email) {
+        Objects.requireNonNull(email, "Email must not be null");
+        if (email.isBlank()) throw new IllegalArgumentException("Email must not be empty");
+        this.email = email;
+    }
+
+    public void updatePassword(String password) {
+        this.passwordHash = hashPassword(password);
     }
 
     @Override
