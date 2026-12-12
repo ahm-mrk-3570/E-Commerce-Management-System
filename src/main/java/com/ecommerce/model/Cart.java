@@ -11,7 +11,7 @@ public class Cart {
     /* FIELDS */
     private final UUID id;
     private final UUID customerID;
-    private List<CartItem> items = new ArrayList<>();
+    private final List<CartItem> items = new ArrayList<>();
     private final LocalDateTime createdAt;
     /* FIELDS */
 
@@ -115,6 +115,24 @@ public class Cart {
             items.remove(cartItem);
         else
             cartItem.decreaseQuantity();
+    }
+
+    public synchronized void decreaseItemQuantity(CartItem item, int count) {
+        if (item == null)
+            this.returnNullException();
+
+        if (count <= 0)
+            throw new IllegalArgumentException("Quantity must be greater than ZERO");
+
+        CartItem cartItem = this.items.stream()
+                .filter(cartItem1 -> cartItem1.getProduct().getId().equals(item.getProduct().getId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+
+        if (cartItem.getQuantity() <= count)
+            items.remove(cartItem);
+        else
+            cartItem.decreaseQuantity(count);
     }
 
     public void clearCart() {

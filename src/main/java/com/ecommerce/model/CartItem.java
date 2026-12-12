@@ -40,11 +40,27 @@ public class CartItem {
         this.quantity = Math.addExact(this.quantity, 1);
     }
 
+    public synchronized void increaseQuantity(int quantity) {
+        if (quantity <= 0)
+            this.returnNullException();
+        this.quantity = Math.addExact(this.quantity, quantity);
+    }
+
     public synchronized void decreaseQuantity() {
         if (this.quantity == 1)
             throw new IllegalArgumentException("Item quantity must be greater than ZERO");
         else
             this.quantity--;
+    }
+
+    public synchronized void decreaseQuantity(int quantity) {
+        if (quantity <= 0)
+            this.returnNullException();
+
+        if (this.quantity == 1)
+            throw new IllegalArgumentException("Item quantity must be greater than ZERO");
+        else
+            this.quantity -= quantity;
     }
 
     public BigDecimal getSubtotal() {
