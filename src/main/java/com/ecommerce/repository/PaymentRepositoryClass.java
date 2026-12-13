@@ -1,0 +1,63 @@
+package com.ecommerce.repository;
+
+import com.ecommerce.model.Payment;
+import com.ecommerce.model.enums.PaymentStatus;
+
+import java.util.*;
+
+public class PaymentRepositoryClass implements PaymentRepository{
+    private final Map<UUID, Payment> payments = new HashMap<>();
+
+    @Override
+    public List<Payment> findByOrderId(UUID orderId) {
+        Objects.requireNonNull(orderId, "Order id must not be null");
+        return payments
+                .values()
+                .stream()
+                .filter(payment -> payment.getOrderId().equals(orderId))
+                .toList();
+    }
+
+    @Override
+    public Optional<Payment> findByTransactionId(UUID transactionId) {
+        Objects.requireNonNull(transactionId, "Transaction Id must not be null");
+        return payments
+                .values()
+                .stream()
+                .filter(payment -> payment.getTransactionId().equals(transactionId))
+                .findFirst();
+    }
+
+    @Override
+    public List<Payment> findByStatus(PaymentStatus status) {
+        Objects.requireNonNull(status, "Payment status must not be null");
+        return payments.values().stream().filter(payment -> payment.getStatus().equals(status)).toList();
+    }
+
+    @Override
+    public Payment save(Payment payment) {
+        Objects.requireNonNull(payment, "Payment must not be null");
+        payments.put(payment.getId(), payment);
+        return payment;
+    }
+
+    @Override
+    public Optional<Payment> findByID(UUID paymentId) {
+        Objects.requireNonNull(paymentId, "Payment Id must not be null");
+        return Optional.ofNullable(payments.get(paymentId));
+    }
+
+    @Override
+    public List<Payment> findAll() {
+        return payments
+                .values()
+                .stream()
+                .toList();
+    }
+
+    @Override
+    public void deleteById(UUID paymentId) {
+        Objects.requireNonNull(paymentId, "Payment Id must not be null");
+        payments.remove(paymentId);
+    }
+}

@@ -19,8 +19,8 @@ public class Payment {
     /* FIELDS */
 
     /* CONSTRUCTOR */
-    public Payment(Order order, BigDecimal amount, PaymentMethod method) {
-        if (order == null || amount == null || method == null)
+    public Payment(Order order, BigDecimal amount, PaymentMethod method, UUID transactionId) {
+        if (order == null || amount == null || method == null || transactionId == null)
             this.returnNullException();
 
         this.id = UUID.randomUUID();
@@ -30,7 +30,7 @@ public class Payment {
         this.amount = amount;
         this.method = method;
         this.status = PaymentStatus.PENDING;
-        this.transactionId = UUID.randomUUID();
+        this.transactionId = transactionId;
         this.createdAt = LocalDateTime.now();
     }
     /* CONSTRUCTOR */
