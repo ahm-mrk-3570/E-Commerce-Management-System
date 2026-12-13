@@ -1,19 +1,27 @@
 package com.ecommerce.service;
 
-import com.ecommerce.model.Product;
+import com.ecommerce.model.*;
+import com.ecommerce.model.enums.OrderStatus;
 import com.ecommerce.model.enums.ProductStatus;
+import com.ecommerce.repository.CartRepository;
+import com.ecommerce.repository.OrderRepository;
 import com.ecommerce.repository.ProductRepository;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public class ProductService {
     private final ProductRepository productRepository;
+    private final CartRepository cartRepository;
+    private final OrderRepository orderRepository;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, CartRepository cartRepository, OrderRepository orderRepository) {
         this.productRepository = productRepository;
+        this.cartRepository = cartRepository;
+        this.orderRepository = orderRepository;
     }
 
     /* METHODS */
@@ -206,7 +214,30 @@ public class ProductService {
 
     /* DELETE METHODS */
     public void deleteProduct(UUID productId) {
-        /* logic */
+        Product product = productRepository.findByID(productId)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+
+        List<Cart> carts = cartRepository.findAll();
+
+        carts.forEach(cart -> cart.getItems().forEach(cartItem -> {
+            if (cartItem.getProduct().getId().equals(productId))
+                throw new IllegalArgumentException("This product can't be deleted");
+        }));
+
+        List<Order> ordersPending = orderRepository.findByStatus(OrderStatus.PENDING);
+        List<Order> ordersCancelled = orderRepository.findByStatus(OrderStatus.CANCELLED);
+
+        ordersPending.forEach(order -> order.getItems().forEach(orderItem -> {
+            if (orderItem.getProductId().equals(productId))
+                throw new IllegalArgumentException("This product can't be deleted");
+        }));
+
+        ordersCancelled.forEach(order -> order.getItems().forEach(orderItem -> {
+            if (orderItem.getProductId().equals(productId))
+                throw new IllegalArgumentException("This product can't be deleted");
+        }));
+
+        productRepository.deleteById(productId);
     }
     /* DELETE METHODS */
 

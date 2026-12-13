@@ -13,7 +13,7 @@ public class ProductRepositoryClass implements ProductRepository {
         return products
                 .values()
                 .stream()
-                .filter(product -> product.getName().toLowerCase().contains(name))
+                .filter(product -> product.getName().toLowerCase().contains(name.toLowerCase(Locale.ROOT)))
                 .toList();
     }
 
@@ -68,7 +68,8 @@ public class ProductRepositoryClass implements ProductRepository {
     }
 
     @Override
-    public void deleteById(UUID uuid) {
-
+    public void deleteById(UUID productId) {
+        Objects.requireNonNull(productId, "Product Id must not be null");
+        products.remove(productId);
     }
 }
