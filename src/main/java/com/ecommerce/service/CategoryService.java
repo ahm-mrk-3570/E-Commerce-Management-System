@@ -64,14 +64,12 @@ public class CategoryService {
 
     /* DELETE METHODS */
     public void deleteCategory(UUID categoryId) {
-        ProductService productService = new ProductService(this.productRepository);
-
         Objects.requireNonNull(categoryId, "Category ID must not be null");
         Optional<Category> existingCategory = categoryRepository.findByID(categoryId);
 
         if (existingCategory.isPresent()) {
-            List<Product> categoryProducts = productService
-                    .getAllProducts()
+            List<Product> categoryProducts = productRepository
+                    .findAll()
                     .stream()
                     .filter(product -> product.getCategory().getId().equals(existingCategory.get().getId()))
                     .toList();
