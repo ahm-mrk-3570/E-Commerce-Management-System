@@ -45,7 +45,7 @@ public class OrderRepositoryClass implements OrderRepository {
     }
 
     @Override
-    public Optional<Order> findByID(UUID orderId) {
+    public Optional<Order> findById(UUID orderId) {
         Objects.requireNonNull(orderId, "OrderId must not be null");
         return Optional.ofNullable(orders.get(orderId));
     }

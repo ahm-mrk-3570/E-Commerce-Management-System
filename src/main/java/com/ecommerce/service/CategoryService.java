@@ -28,7 +28,7 @@ public class CategoryService {
 
     public Optional<Category> getCategoryById(UUID id) {
         Objects.requireNonNull(id, "Id must not be null");
-        return categoryRepository.findByID(id);
+        return categoryRepository.findById(id);
     }
 
     public List<Category> getAllCategories() {
@@ -47,7 +47,7 @@ public class CategoryService {
         Objects.requireNonNull(categoryId, "CategoryId must not be null");
         Objects.requireNonNull(name, "Name must not be null");
         if (name.isBlank()) throw new IllegalArgumentException("Name must not be empty");
-        Category category = categoryRepository.findByID(categoryId)
+        Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new IllegalArgumentException("Category not found"));
         category.updateName(name);
     }
@@ -56,7 +56,7 @@ public class CategoryService {
         Objects.requireNonNull(categoryId, "CategoryId must not be null");
         Objects.requireNonNull(description, "Description must not be null");
         if (description.isBlank()) throw new IllegalArgumentException("Description must not be empty");
-        Category existingCategory = categoryRepository.findByID(categoryId)
+        Category existingCategory = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new IllegalArgumentException("Category not found"));
         existingCategory.updateDescription(description);
     }
@@ -65,7 +65,7 @@ public class CategoryService {
     /* DELETE METHODS */
     public void deleteCategory(UUID categoryId) {
         Objects.requireNonNull(categoryId, "Category ID must not be null");
-        Optional<Category> existingCategory = categoryRepository.findByID(categoryId);
+        Optional<Category> existingCategory = categoryRepository.findById(categoryId);
 
         if (existingCategory.isPresent()) {
             List<Product> categoryProducts = productRepository

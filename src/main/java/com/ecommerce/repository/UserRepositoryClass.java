@@ -43,7 +43,7 @@ public class UserRepositoryClass implements UserRepository {
     }
 
     @Override
-    public Optional<User> findByID(UUID userId) {
+    public Optional<User> findById(UUID userId) {
         Objects.requireNonNull(userId, "UserId must not be null");
         return Optional.ofNullable(users.get(userId));
     }

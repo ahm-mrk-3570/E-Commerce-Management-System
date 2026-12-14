@@ -61,7 +61,7 @@ public abstract class Discount {
         return endDate;
     }
 
-    public boolean isActive() {
+    public boolean getActive() {
         return active;
     }
 
@@ -134,6 +134,10 @@ public abstract class Discount {
             throw new IllegalArgumentException("Discount suspended");
 
         this.usageCount = Math.addExact(usageCount, 1);
+    }
+
+    public synchronized void decreaseUsageCount() {
+        this.usageCount--;
     }
 
     private synchronized boolean isValid() {

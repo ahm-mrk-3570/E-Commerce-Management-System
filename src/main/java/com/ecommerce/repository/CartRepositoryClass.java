@@ -8,7 +8,7 @@ public class CartRepositoryClass implements CartRepository {
     private final Map<UUID, Cart> carts = new HashMap<>();
 
     @Override
-    public List<Cart> findByCustomerID(UUID customerID) {
+    public List<Cart> findByCustomerId(UUID customerID) {
         Objects.requireNonNull(customerID, "CustomerId must not be null");
         return carts
                 .values()
@@ -25,7 +25,7 @@ public class CartRepositoryClass implements CartRepository {
     }
 
     @Override
-    public Optional<Cart> findByID(UUID id) {
+    public Optional<Cart> findById(UUID id) {
         Objects.requireNonNull(id, "Id must not be null");
         return Optional.ofNullable(carts.get(id));
     }

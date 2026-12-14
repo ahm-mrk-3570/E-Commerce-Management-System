@@ -5,7 +5,7 @@ import java.util.Optional;
 
 public interface Repository<T, ID> {
     T save(T type);
-    Optional<T> findByID(ID id);
+    Optional<T> findById(ID id);
     List<T> findAll();
     void deleteById(ID id);
 }

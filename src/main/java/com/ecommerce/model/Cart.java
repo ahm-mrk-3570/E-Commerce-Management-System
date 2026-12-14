@@ -2,10 +2,7 @@ package com.ecommerce.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 public class Cart {
     /* FIELDS */
@@ -149,6 +146,15 @@ public class Cart {
 
     public int getItemCount() {
         return items.size();
+    }
+
+    public void returnCartItems(List<CartItem> restoredItems) {
+        Objects.requireNonNull(restoredItems, "RestoredItems must not be null");
+        if (restoredItems.isEmpty())
+            throw new IllegalArgumentException("Restored Items must not be empty list");
+
+        this.items.clear();
+        this.items.addAll(restoredItems);
     }
 
     private void returnNullException() {

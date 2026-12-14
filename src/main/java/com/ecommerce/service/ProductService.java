@@ -8,10 +8,7 @@ import com.ecommerce.repository.OrderRepository;
 import com.ecommerce.repository.ProductRepository;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 public class ProductService {
     private final ProductRepository productRepository;
@@ -30,7 +27,7 @@ public class ProductService {
     public Product createProduct(Product product) {
         if (product == null)
             this.returnNullException();
-        Optional<Product> existingProduct = productRepository.findByID(product.getId());
+        Optional<Product> existingProduct = productRepository.findById(product.getId());
 
         if (existingProduct.isPresent())
             throw new IllegalArgumentException("This product is exist");
@@ -41,7 +38,7 @@ public class ProductService {
     public Optional<Product> getProductById(UUID id) {
         if (id == null)
             this.returnNullException();
-        return productRepository.findByID(id);
+        return productRepository.findById(id);
     }
 
     public List<Product> getAllProducts() {
@@ -49,8 +46,9 @@ public class ProductService {
     }
 
     public List<Product> searchProductsByName(String name) {
-        if (name == null)
-            this.returnNullException();
+        Objects.requireNonNull(name, "Name must not be null");
+        if (name.isBlank()) throw new IllegalArgumentException("Name must not be empty");
+
         return productRepository.findByName(name);
     }
 
@@ -80,7 +78,7 @@ public class ProductService {
         if (name.isBlank())
             throw new IllegalArgumentException("New Name must not be Empty");
 
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isPresent()) {
             existingProduct.get().updateName(name);
         } else {
@@ -95,7 +93,7 @@ public class ProductService {
         if (newPrice.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("New Price must be greater than ZERO");
 
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isPresent())
             existingProduct.get().updatePrice(newPrice);
         else
@@ -109,7 +107,7 @@ public class ProductService {
         if (newStock < 0)
             throw new IllegalArgumentException("Product Stock must be greater or equal to ZERO");
 
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isPresent())
             existingProduct.get().updateStock(newStock);
         else
@@ -119,7 +117,7 @@ public class ProductService {
     public void increaseStock(UUID productId) {
         if (productId == null)
             this.returnNullException();
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isPresent())
             existingProduct.get().increaseStockCount();
         else
@@ -133,7 +131,7 @@ public class ProductService {
         if (quantity <= 0)
             throw new IllegalArgumentException("New Stock Quantity must be greater than ZERO");
 
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isPresent())
             existingProduct.get().increaseStockCount(quantity);
         else
@@ -143,7 +141,7 @@ public class ProductService {
     public void decreaseStock(UUID productId) {
         if (productId == null)
             this.returnNullException();
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isPresent())
             existingProduct.get().decreaseStockCount();
         else
@@ -157,7 +155,7 @@ public class ProductService {
         if (quantity <= 0)
             throw new IllegalArgumentException("New Stock Quantity must be greater than ZERO");
 
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isPresent())
             existingProduct.get().decreaseStockCount(quantity);
         else
@@ -170,7 +168,7 @@ public class ProductService {
     public void activateProduct(UUID productId) {
         if (productId == null)
             this.returnNullException();
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isPresent()) {
             existingProduct.get().updateStatus(ProductStatus.ACTIVE);
         } else
@@ -180,7 +178,7 @@ public class ProductService {
     public void deactivateProduct(UUID productId) {
         if (productId == null)
             this.returnNullException();
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isPresent()) {
             existingProduct.get().updateStatus(ProductStatus.INACTIVE);
         } else
@@ -191,7 +189,7 @@ public class ProductService {
         if (productId == null)
             this.returnNullException();
 
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isEmpty())
             throw new IllegalArgumentException("Product Not Found");
         return existingProduct.get().isAvailable();
@@ -204,7 +202,7 @@ public class ProductService {
         if (quantity <= 0)
             throw new IllegalArgumentException("Quantity must be greater than ZERO");
 
-        Optional<Product> existingProduct = productRepository.findByID(productId);
+        Optional<Product> existingProduct = productRepository.findById(productId);
         if (existingProduct.isPresent())
             return existingProduct.get().getStock() >= quantity;
         else
@@ -214,7 +212,7 @@ public class ProductService {
 
     /* DELETE METHODS */
     public void deleteProduct(UUID productId) {
-        Product product = productRepository.findByID(productId)
+        Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found"));
 
         List<Cart> carts = cartRepository.findAll();

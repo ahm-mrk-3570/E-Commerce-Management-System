@@ -7,5 +7,5 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface CartRepository extends Repository<Cart, UUID> {
-    List<Cart> findByCustomerID(UUID customerID);
+    List<Cart> findByCustomerId(UUID customerID);
 }

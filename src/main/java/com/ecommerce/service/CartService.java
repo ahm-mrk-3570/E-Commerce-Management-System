@@ -26,7 +26,7 @@ public class CartService {
     /* CREATE & GET PRODUCTS METHODS */
     public List<Cart> getCartByCustomerId(UUID customerId) {
         Objects.requireNonNull(customerId, "CustomerId must not be null");
-        return cartRepository.findByCustomerID(customerId);
+        return cartRepository.findByCustomerId(customerId);
     }
 
     public BigDecimal getCartTotal(UUID cartId) {
@@ -46,7 +46,7 @@ public class CartService {
         Objects.requireNonNull(cartItem, "CartItem must not be null");
 
         Product product = productRepository
-                .findByID(cartItem.getProduct().getId())
+                .findById(cartItem.getProduct().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Product Not found"));
 
         Cart cart = this.getCart(cartId);
@@ -97,7 +97,7 @@ public class CartService {
                 .orElseThrow(() -> new IllegalArgumentException("CartItem Not found"));
 
         Product product = productRepository
-                .findByID(cartItem.getProduct().getId())
+                .findById(cartItem.getProduct().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Product Not found"));
 
         if (count <= product.getStock())
@@ -122,7 +122,7 @@ public class CartService {
                 .orElseThrow(() -> new IllegalArgumentException("CartItem Not found"));
 
         Product product = productRepository
-                .findByID(cartItem.getProduct().getId())
+                .findById(cartItem.getProduct().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Product Not found"));
 
         if (Math.addExact(cartItem.getQuantity(), count) <= product.getStock())
@@ -159,7 +159,7 @@ public class CartService {
     /* STATE MANAGEMENT METHODS */
 
     private Cart getCart(UUID cartId) {
-        return cartRepository.findByID(cartId)
+        return cartRepository.findById(cartId)
                 .orElseThrow(() -> new IllegalArgumentException("Cart Not Found"));
     }
 

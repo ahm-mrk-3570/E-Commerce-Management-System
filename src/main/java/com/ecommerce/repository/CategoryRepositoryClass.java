@@ -27,7 +27,7 @@ public class CategoryRepositoryClass implements CategoryRepository {
     }
 
     @Override
-    public Optional<Category> findByID(UUID id) {
+    public Optional<Category> findById(UUID id) {
         Objects.requireNonNull(id, "Id must not be null");
         return Optional.ofNullable(categories.get(id));
     }

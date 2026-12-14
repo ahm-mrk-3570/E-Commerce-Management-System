@@ -55,7 +55,7 @@ public class ProductRepositoryClass implements ProductRepository {
     }
 
     @Override
-    public Optional<Product> findByID(UUID id) {
+    public Optional<Product> findById(UUID id) {
         return Optional.ofNullable(products.get(id));
     }
 

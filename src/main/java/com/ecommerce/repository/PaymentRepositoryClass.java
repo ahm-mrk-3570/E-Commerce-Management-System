@@ -42,7 +42,7 @@ public class PaymentRepositoryClass implements PaymentRepository{
     }
 
     @Override
-    public Optional<Payment> findByID(UUID paymentId) {
+    public Optional<Payment> findById(UUID paymentId) {
         Objects.requireNonNull(paymentId, "Payment Id must not be null");
         return Optional.ofNullable(payments.get(paymentId));
     }

@@ -37,7 +37,7 @@ public class PaymentService {
         if (amount.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("Amount must be greater than ZERO");
 
-        Order order = orderRepository.findByID(orderId)
+        Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Order not found"));
 
         if (order.getTotalAmount().compareTo(amount) != 0)
@@ -94,7 +94,7 @@ public class PaymentService {
 
     public Optional<Payment> getPaymentById(UUID paymentId) {
         Objects.requireNonNull(paymentId, "Payment Id must not be null");
-        return paymentRepository.findByID(paymentId);
+        return paymentRepository.findById(paymentId);
     }
 
     public List<Payment> getPaymentsByOrderId(UUID orderId) {
@@ -118,7 +118,7 @@ public class PaymentService {
 
     public void refundPayment(UUID paymentId) {
         Objects.requireNonNull(paymentId, "Payment Id must not be null");
-        Payment payment = paymentRepository.findByID(paymentId)
+        Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException("Payment not found"));
 
         payment.updateStatus(PaymentStatus.REFUNDED);
@@ -127,10 +127,10 @@ public class PaymentService {
     public Payment retryPayment(UUID paymentId, PaymentMethod method) {
         Objects.requireNonNull(paymentId, "Payment Id must not be null");
         Objects.requireNonNull(method, "Payment Method must not be null");
-        Payment payment = paymentRepository.findByID(paymentId)
+        Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException("Payment not found"));
 
-        Order order = orderRepository.findByID(payment.getOrderId())
+        Order order = orderRepository.findById(payment.getOrderId())
                 .orElseThrow(() -> new IllegalArgumentException("Order not found"));
 
         if (!payment.getStatus().equals(PaymentStatus.FAILED))

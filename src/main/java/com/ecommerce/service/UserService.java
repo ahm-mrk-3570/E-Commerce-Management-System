@@ -25,7 +25,7 @@ public class UserService {
     /* CREATE & GET USER METHODS */
     public User createUser(User newUser) {
         Objects.requireNonNull(newUser, "User must not be null");
-        Optional<User> existedUserById = userRepository.findByID(newUser.getId());
+        Optional<User> existedUserById = userRepository.findById(newUser.getId());
         Optional<User> existedUserByEmail = userRepository.findByEmail(newUser.getEmail());
         if (existedUserById.isPresent())
             throw new IllegalArgumentException("User exists");
@@ -42,7 +42,7 @@ public class UserService {
 
     public Optional<User> getUserById(UUID userId) {
         Objects.requireNonNull(userId, "UserId must not be null");
-        return userRepository.findByID(userId);
+        return userRepository.findById(userId);
     }
 
     public Optional<User> getUserByEmail(String email) {
@@ -69,7 +69,7 @@ public class UserService {
         if (firstName.isBlank()) throw new IllegalArgumentException("FirstName must not be empty");
         if (lastName.isBlank()) throw new IllegalArgumentException("LastName must not be empty");
 
-        User user = userRepository.findByID(userId)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         user.updateFirstName(firstName);
@@ -81,7 +81,7 @@ public class UserService {
         Objects.requireNonNull(userId, "UserId must not be null");
         if (email.isBlank()) throw new IllegalArgumentException("Email must not be empty");
 
-        User user = userRepository.findByID(userId)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         Optional<User> userEmailExist = userRepository.findByEmail(email);
@@ -105,7 +105,7 @@ public class UserService {
         Objects.requireNonNull(userId, "UserId must not be null");
         if (password.isBlank()) throw new IllegalArgumentException("Password must not be empty");
 
-        User user = userRepository.findByID(userId)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         String PASSWORD_REGEX = "^.*(?=.{8,})(?=..*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=]).*$";
@@ -127,7 +127,7 @@ public class UserService {
 
     public boolean isUserExists(UUID userId) {
         Objects.requireNonNull(userId, "UserId must not be null");
-        Optional<User> existingUser = userRepository.findByID(userId);
+        Optional<User> existingUser = userRepository.findById(userId);
         return existingUser.isPresent();
     }
     /* STATE MANAGEMENT METHODS */
