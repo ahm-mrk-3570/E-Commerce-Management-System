@@ -1,17 +1,17 @@
 package com.ecommerce.model;
 
+import java.util.Objects;
 import java.util.UUID;
 
 public record Address(UUID id, String country, String city, String street , String postalCode) {
     public Address {
-        if (id == null || country == null || city == null || street == null || postalCode == null)
-            this.returnNullException();
+        Objects.requireNonNull(id, "Id must not be null");
+        Objects.requireNonNull(country, "Country must not be null");
+        Objects.requireNonNull(city, "City must not be null");
+        Objects.requireNonNull(street, "Street must not be null");
+        Objects.requireNonNull(postalCode, "PostalCode must not be null");
 
         if (country.isBlank() || city.isBlank() || street.isBlank() || postalCode.isBlank())
             throw new IllegalArgumentException("All address fields are required and must not be empty");
-    }
-
-    private void returnNullException() {
-        throw new IllegalArgumentException("Null value is not a valid argument");
     }
 }

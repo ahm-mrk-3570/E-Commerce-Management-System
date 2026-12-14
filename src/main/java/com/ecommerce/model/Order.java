@@ -1,6 +1,7 @@
 package com.ecommerce.model;
 
 import com.ecommerce.discount.Discount;
+import com.ecommerce.exception.order.InvalidOrderStatusException;
 import com.ecommerce.model.enums.OrderStatus;
 
 import java.math.BigDecimal;
@@ -115,9 +116,9 @@ public class Order {
     /* METHODS */
     public void advanceStatus() {
         switch (this.status) {
-            case OrderStatus.CANCELLED -> throw new IllegalArgumentException("You can't change Cancelled Status");
-            case OrderStatus.DELIVERED -> throw new IllegalArgumentException("You can't change Delivered Status");
-            case OrderStatus.SHIPPED -> throw new IllegalArgumentException("You can't change Shipped Status");
+            case OrderStatus.CANCELLED -> throw new InvalidOrderStatusException("You can't change Cancelled Status");
+            case OrderStatus.DELIVERED -> throw new InvalidOrderStatusException("You can't change Delivered Status");
+            case OrderStatus.SHIPPED -> throw new InvalidOrderStatusException("You can't change Shipped Status");
             case OrderStatus.PENDING -> this.status = OrderStatus.CONFIRMED;
             case OrderStatus.CONFIRMED -> this.status = OrderStatus.PROCESSING;
             case OrderStatus.PROCESSING -> this.status = OrderStatus.SHIPPED;
@@ -129,7 +130,7 @@ public class Order {
                 this.status == OrderStatus.CONFIRMED ||
                 this.status == OrderStatus.SHIPPED ||
                 this.status == OrderStatus.CANCELLED)
-            throw new IllegalArgumentException("You can't cancel this Order");
+            throw new InvalidOrderStatusException("You can't cancel this Order");
         this.status = OrderStatus.CANCELLED;
     }
 

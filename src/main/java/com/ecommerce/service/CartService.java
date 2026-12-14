@@ -1,5 +1,9 @@
 package com.ecommerce.service;
 
+import com.ecommerce.exception.cart.CartItemNotFoundException;
+import com.ecommerce.exception.cart.CartNotFoundException;
+import com.ecommerce.exception.product.InsufficientStockException;
+import com.ecommerce.exception.product.ProductNotFoundException;
 import com.ecommerce.model.Cart;
 import com.ecommerce.model.CartItem;
 import com.ecommerce.model.Product;
@@ -47,7 +51,7 @@ public class CartService {
 
         Product product = productRepository
                 .findById(cartItem.getProduct().getId())
-                .orElseThrow(() -> new IllegalArgumentException("Product Not found"));
+                .orElseThrow(() -> new ProductNotFoundException("Product Not found"));
 
         Cart cart = this.getCart(cartId);
 
@@ -64,16 +68,14 @@ public class CartService {
 
         CartItem newCartItem = new CartItem(product, cartItem.getQuantity());
 
-        if (product.isAvailable()
-                && product.getStock() >= subtotalQuantity)
+        if (product.isAvailable() && product.getStock() >= subtotalQuantity)
             cart.addToCart(newCartItem);
-        else throw new IllegalArgumentException("Insufficient stock");
+        else throw new InsufficientStockException("Insufficient stock");
     }
 
     public void removeItemFromCart(UUID cartId, CartItem cartItem) {
         Objects.requireNonNull(cartId, "CartId must not be null");
         Objects.requireNonNull(cartItem, "CartItem must not be null");
-
         Cart cart = this.getCart(cartId);
         cart.removeFromCart(cartItem);
     }
@@ -94,15 +96,15 @@ public class CartService {
                 .stream()
                 .filter(cartItem1 -> cartItem1.getId().equals(cartItemId))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("CartItem Not found"));
+                .orElseThrow(() -> new CartItemNotFoundException("CartItem Not found"));
 
         Product product = productRepository
                 .findById(cartItem.getProduct().getId())
-                .orElseThrow(() -> new IllegalArgumentException("Product Not found"));
+                .orElseThrow(() -> new ProductNotFoundException("Product Not found"));
 
         if (count <= product.getStock())
             cartItem.updateQuantity(count);
-        else throw new IllegalArgumentException("Insufficient stock");
+        else throw new InsufficientStockException("Insufficient stock");
     }
 
     public void increaseItemQuantity(UUID cartId, UUID cartItemId, int count) {
@@ -119,15 +121,15 @@ public class CartService {
                 .stream()
                 .filter(cartItem1 -> cartItem1.getId().equals(cartItemId))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("CartItem Not found"));
+                .orElseThrow(() -> new CartItemNotFoundException("CartItem Not found"));
 
         Product product = productRepository
                 .findById(cartItem.getProduct().getId())
-                .orElseThrow(() -> new IllegalArgumentException("Product Not found"));
+                .orElseThrow(() -> new ProductNotFoundException("Product Not found"));
 
         if (Math.addExact(cartItem.getQuantity(), count) <= product.getStock())
             cartItem.increaseQuantity(count);
-        else throw new IllegalArgumentException("Insufficient stock");
+        else throw new InsufficientStockException("Insufficient stock");
     }
 
     public void decreaseItemQuantity(UUID cartId, UUID cartItemId, int count) {
@@ -153,14 +155,13 @@ public class CartService {
     public boolean isCartEmpty(UUID cartId) {
         Objects.requireNonNull(cartId, "CartId must not be null");
         Cart cart = this.getCart(cartId);
-
         return cart.isEmpty();
     }
     /* STATE MANAGEMENT METHODS */
 
     private Cart getCart(UUID cartId) {
         return cartRepository.findById(cartId)
-                .orElseThrow(() -> new IllegalArgumentException("Cart Not Found"));
+                .orElseThrow(() -> new CartNotFoundException("Cart Not Found"));
     }
 
     private CartItem getCartItem(UUID cartItemId, Cart cart) {
@@ -169,6 +170,6 @@ public class CartService {
                 .stream()
                 .filter(cartItem1 -> cartItem1.getId().equals(cartItemId))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("CartItem Not found"));
+                .orElseThrow(() -> new CartItemNotFoundException("CartItem Not found"));
     }
 }

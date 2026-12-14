@@ -1,5 +1,9 @@
 package com.ecommerce.service;
 
+import com.ecommerce.exception.base.BusinessException;
+import com.ecommerce.exception.order.OrderNotFoundException;
+import com.ecommerce.exception.payment.InvalidPaymentException;
+import com.ecommerce.exception.payment.PaymentNotFoundException;
 import com.ecommerce.model.Order;
 import com.ecommerce.model.Payment;
 import com.ecommerce.model.enums.PaymentMethod;
@@ -38,7 +42,7 @@ public class PaymentService {
             throw new IllegalArgumentException("Amount must be greater than ZERO");
 
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found"));
+                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
 
         if (order.getTotalAmount().compareTo(amount) != 0)
             throw new IllegalArgumentException("Total Amount doesn't equal to input amount");
@@ -59,13 +63,13 @@ public class PaymentService {
                     .anyMatch(payment -> payment.getStatus().equals(PaymentStatus.REFUNDED));
 
             if (hasAnyCompletedPayment)
-                throw new IllegalArgumentException("This order has completed Payment.");
+                throw new InvalidPaymentException("This order has completed Payment.");
 
             if (hasAnyRefundedPayment)
-                throw new IllegalArgumentException("This order has Refunded Payment.");
+                throw new InvalidPaymentException("This order has Refunded Payment.");
 
             if (hasAnyPendingPayment)
-                throw new IllegalArgumentException("There is already a pending payment for this order.");
+                throw new InvalidPaymentException("There is already a pending payment for this order.");
             else if (hasAnyFailedPayment) {
                 PaymentResult paymentResult = paymentProcessor1.process(orderId, amount, method);
                 Payment payment = paymentRepository.save(new Payment(order, amount, method, paymentResult.getTransactionId()));
@@ -77,7 +81,7 @@ public class PaymentService {
                 }
 
                 return payment;
-            } else throw new IllegalArgumentException("Something went wrong");
+            } else throw new BusinessException("Something went wrong");
         } else {
             PaymentResult paymentResult = paymentProcessor1.process(orderId, amount, method);
             Payment payment = paymentRepository.save(new Payment(order, amount, method, paymentResult.getTransactionId()));
@@ -119,7 +123,7 @@ public class PaymentService {
     public void refundPayment(UUID paymentId) {
         Objects.requireNonNull(paymentId, "Payment Id must not be null");
         Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new IllegalArgumentException("Payment not found"));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment not found"));
 
         payment.updateStatus(PaymentStatus.REFUNDED);
     }
@@ -128,13 +132,13 @@ public class PaymentService {
         Objects.requireNonNull(paymentId, "Payment Id must not be null");
         Objects.requireNonNull(method, "Payment Method must not be null");
         Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new IllegalArgumentException("Payment not found"));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment not found"));
 
         Order order = orderRepository.findById(payment.getOrderId())
-                .orElseThrow(() -> new IllegalArgumentException("Order not found"));
+                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
 
         if (!payment.getStatus().equals(PaymentStatus.FAILED))
-            throw new IllegalArgumentException("this order hasn't permission to retry");
+            throw new InvalidPaymentException("this order hasn't permission to retry");
 
         List<Payment> payments = paymentRepository.findByOrderId(order.getId());
 
@@ -142,7 +146,7 @@ public class PaymentService {
             if (!payment1.getId().equals(paymentId)) {
                 if (payment1.getStatus() == PaymentStatus.SUCCESS
                         || payment1.getStatus() == PaymentStatus.PENDING)
-                    throw new IllegalArgumentException("Retry isn't possible");
+                    throw new InvalidPaymentException("Retry isn't possible");
             }
         });
 

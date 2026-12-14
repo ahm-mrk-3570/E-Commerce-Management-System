@@ -1,10 +1,12 @@
 package com.ecommerce.model;
 
+import com.ecommerce.exception.payment.InvalidPaymentException;
 import com.ecommerce.model.enums.PaymentMethod;
 import com.ecommerce.model.enums.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 public class Payment {
@@ -20,8 +22,10 @@ public class Payment {
 
     /* CONSTRUCTOR */
     public Payment(Order order, BigDecimal amount, PaymentMethod method, UUID transactionId) {
-        if (order == null || amount == null || method == null || transactionId == null)
-            this.returnNullException();
+        Objects.requireNonNull(order, "Order must not be null");
+        Objects.requireNonNull(amount, "Amount must not be null");
+        Objects.requireNonNull(method, "Method must not be null");
+        Objects.requireNonNull(transactionId, "TransactionId must not be null");
 
         this.id = UUID.randomUUID();
         this.orderId = order.getId();
@@ -67,26 +71,24 @@ public class Payment {
 
     /* METHODS */
     public void updateStatus(PaymentStatus newStatus) {
-        if (newStatus == null) {
-            throw new IllegalArgumentException("Payment status cannot be null");
-        }
+        Objects.requireNonNull(newStatus, "New Status must not be null");
 
         switch (this.status) {
             case PENDING -> {
                 if (newStatus != PaymentStatus.SUCCESS &&
                         newStatus != PaymentStatus.FAILED) {
-                    throw new IllegalArgumentException("Invalid payment status transition");
+                    throw new InvalidPaymentException("Invalid payment status transition");
                 }
             }
 
             case SUCCESS -> {
                 if (newStatus != PaymentStatus.REFUNDED) {
-                    throw new IllegalArgumentException("Invalid payment status transition");
+                    throw new InvalidPaymentException("Invalid payment status transition");
                 }
             }
 
             case FAILED, REFUNDED ->
-                    throw new IllegalArgumentException("Payment status cannot be changed");
+                    throw new InvalidPaymentException("Payment status cannot be changed");
         }
 
         this.status = newStatus;
@@ -94,10 +96,6 @@ public class Payment {
 
     public boolean isSuccessful() {
         return this.status == PaymentStatus.SUCCESS;
-    }
-
-    private void returnNullException() {
-        throw new NullPointerException("Null value is not a valid argument");
     }
     /* METHODS */
 }

@@ -1,5 +1,12 @@
 package com.ecommerce.service;
 
+import com.ecommerce.exception.base.BusinessException;
+import com.ecommerce.exception.base.ResourceNotFoundException;
+import com.ecommerce.exception.discount.DiscountNotFoundException;
+import com.ecommerce.exception.order.OrderNotFoundException;
+import com.ecommerce.exception.product.ProductNotFoundException;
+import com.ecommerce.exception.user.UserIsNotCustomerException;
+import com.ecommerce.exception.user.UserNotFoundException;
 import com.ecommerce.model.*;
 import com.ecommerce.model.enums.OrderStatus;
 import com.ecommerce.discount.Discount;
@@ -30,10 +37,10 @@ public class OrderService {
     private Customer userExist(UUID customerId) {
         User user = userRepository
                 .findById(customerId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
 
         if (!(user instanceof Customer customer))
-            throw new IllegalArgumentException("This user is not a customer");
+            throw new UserIsNotCustomerException("This user is not a customer");
 
         return customer;
     }
@@ -45,7 +52,7 @@ public class OrderService {
                 .filter(address1 -> address1.id().equals(address.id()))
                 .findFirst()
                 .orElseThrow(() ->
-                        new IllegalArgumentException("this address doesnt exist. Please add this to the user addresses"));
+                        new ResourceNotFoundException("this address doesnt exist. Please add this to the user addresses"));
     }
 
     private void restoreCart(Cart customerCart, List<CartItem> cartItemsSnapshot, RuntimeException ex) {
@@ -94,12 +101,12 @@ public class OrderService {
         cartItems.forEach(cartItem -> {
             Product product = productRepository
                     .findById(cartItem.getProduct().getId())
-                    .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+                    .orElseThrow(() -> new ProductNotFoundException("Product not found"));
             if (product.isAvailable() && product.getStock() >= cartItem.getQuantity()){
                 orderItems.add(new OrderItem(product, cartItem.getQuantity()));
                 productDetail.put(product, cartItem.getQuantity());
             }
-            else throw new IllegalArgumentException("Product dont have enough Stock or product has been INACTIVE");
+            else throw new BusinessException("Product dont have enough Stock or product has been INACTIVE");
         });
         return orderItems;
     }
@@ -108,25 +115,9 @@ public class OrderService {
         Cart customerCart = customer.getCart();
 
         if (customerCart.getItems().isEmpty())
-            throw new IllegalArgumentException("Cart is empty. Add one at least");
+            throw new BusinessException("Cart is empty. Add one at least");
 
         return customerCart;
-    }
-
-    public Order placeOrder(UUID customerId, Address address, UUID discountId) {
-        Objects.requireNonNull(customerId, "CustomerId must not be null");
-        Objects.requireNonNull(address, "Address must not be null");
-
-        Customer customer = userExist(customerId);
-        Address shippingAddress = addressExists(address, customer);
-
-        Discount discount = null;
-
-        if (discountId != null)
-            discount = discountService.getDiscountById(discountId)
-                .orElseThrow(() -> new IllegalArgumentException("Discount not found"));
-
-        return checkout(customer, shippingAddress, discount);
     }
 
     private Order checkout(Customer customer, Address shippingAddress, Discount discount) {
@@ -177,11 +168,27 @@ public class OrderService {
         return order;
     }
 
+    public Order placeOrder(UUID customerId, Address address, UUID discountId) {
+        Objects.requireNonNull(customerId, "CustomerId must not be null");
+        Objects.requireNonNull(address, "Address must not be null");
+
+        Customer customer = userExist(customerId);
+        Address shippingAddress = addressExists(address, customer);
+
+        Discount discount = null;
+
+        if (discountId != null)
+            discount = discountService.getDiscountById(discountId)
+                .orElseThrow(() -> new DiscountNotFoundException("Discount not found"));
+
+        return checkout(customer, shippingAddress, discount);
+    }
+
     public BigDecimal calculateOrderTotal(UUID orderId) {
         Objects.requireNonNull(orderId, "Order Id must not be null");
         return orderRepository
                 .findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found"))
+                .orElseThrow(() -> new OrderNotFoundException("Order not found"))
                 .getTotalAmount();
     }
 
@@ -217,7 +224,7 @@ public class OrderService {
         Objects.requireNonNull(orderId, "Order Id must not be null");
         Order order = orderRepository
                 .findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found"));
+                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
 
         order.advanceStatus();
     }
@@ -226,7 +233,7 @@ public class OrderService {
         Objects.requireNonNull(orderId, "Order Id must not be null");
         Order order = orderRepository
                 .findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found"));
+                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
 
         order.cancel();
     }

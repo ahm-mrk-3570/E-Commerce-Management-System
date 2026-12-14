@@ -1,6 +1,7 @@
 package com.ecommerce.model;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.UUID;
 
 public class OrderItem {
@@ -14,8 +15,7 @@ public class OrderItem {
 
     /* CONSTRUCTOR */
     public OrderItem(Product product, int quantity) {
-        if (product == null)
-            this.returnNullException();
+        Objects.requireNonNull(product, "Product must not be null");
 
         this.productId = product.getId();
         this.productName = product.getName();
@@ -52,10 +52,6 @@ public class OrderItem {
     /* METHODS */
     public BigDecimal getSubtotal() {
         return unitPrice.multiply(BigDecimal.valueOf(quantity));
-    }
-
-    private void returnNullException() {
-        throw new NullPointerException("Null value is not a valid argument");
     }
     /* METHODS */
 }

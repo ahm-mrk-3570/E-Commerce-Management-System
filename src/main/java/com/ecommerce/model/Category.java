@@ -1,5 +1,6 @@
 package com.ecommerce.model;
 
+import java.util.Objects;
 import java.util.UUID;
 
 public final class Category {
@@ -11,8 +12,8 @@ public final class Category {
 
     /* CONSTRUCTOR */
     public Category(String name, String description) {
-        if (name == null || description == null)
-            this.returnNullException();
+        Objects.requireNonNull(name, "Name must not be null");
+        Objects.requireNonNull(description, "Description must not be null");
 
         this.id = UUID.randomUUID();
         if (name.isBlank() || description.isBlank())
@@ -39,36 +40,27 @@ public final class Category {
 
     /* METHODS */
     private void validateNotBlank(String str) {
-        if (str == null)
-            this.returnNullException();
+        Objects.requireNonNull(str, "Entry must not be null");
 
         if (str.isBlank()) {
-            throw new IllegalArgumentException("please enter the name");
+            throw new IllegalArgumentException("please fill out the form");
         }
     }
 
     public void updateName(String name) {
-        if (name == null)
-            this.returnNullException();
+        Objects.requireNonNull(name, "Name must not be null");
         validateNotBlank(name);
         this.name = name;
     }
 
     public void updateDescription(String description) {
-        if (description == null)
-            this.returnNullException();
-
+        Objects.requireNonNull(description, "Description must not be null");
         validateNotBlank(description);
         this.description = description;
-    }
-
-    private void returnNullException() {
-        throw new NullPointerException("Null value is not a valid argument");
     }
     /* METHODS */
 
     /* Override Methods */
-
     @Override
     public String toString() {
         return String.format(

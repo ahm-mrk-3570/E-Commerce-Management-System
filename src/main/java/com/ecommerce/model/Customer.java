@@ -1,12 +1,13 @@
 package com.ecommerce.model;
 
+import com.ecommerce.exception.base.ResourceNotFoundException;
 import com.ecommerce.model.enums.UserRole;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-public class Customer extends User{
+public class Customer extends User {
     /* FIELDS */
     private List<Address> addresses;
     private Cart cart;
@@ -15,8 +16,7 @@ public class Customer extends User{
     /* CONSTRUCTOR */
     public Customer(String firstName, String lastName, String email, String password, List<Address> addresses) {
         super(firstName, lastName, email, password, UserRole.CUSTOMER);
-        if (addresses == null)
-            this.returnNullException();
+        Objects.requireNonNull(addresses, "Addresses field must not be null");
 
         if (addresses.stream().anyMatch(Objects::isNull))
             throw new IllegalArgumentException("Address must not be Null");
@@ -38,27 +38,20 @@ public class Customer extends User{
 
     /* METHODS */
     public void addAddress(Address address) {
-        if (address == null)
-            this.returnNullException();
-        else
-            addresses.add(address);
+        Objects.requireNonNull(address, "Address must not be null");
+        addresses.add(address);
     }
 
     public void removeAddress(Address address) {
-        if (address == null)
-            this.returnNullException();
+        Objects.requireNonNull(address, "Address must not be null");
 
-        int currentAddressIndex = addresses.indexOf(address);
+        Address existingAddress = addresses
+                .stream()
+                .filter(address1 -> address1.id().equals(address.id()))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Address not found"));
 
-        if (currentAddressIndex != -1) {
-            addresses.remove(currentAddressIndex);
-            System.out.println("Address Deleted");
-        } else
-            System.out.println("Something Went Wrong");
-    }
-
-    private void returnNullException() {
-        throw new NullPointerException("Null value is not a valid argument");
+        addresses.remove(existingAddress);
     }
     /* METHODS */
 }

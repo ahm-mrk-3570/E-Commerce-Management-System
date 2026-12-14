@@ -1,5 +1,9 @@
 package com.ecommerce.model;
 
+import com.ecommerce.exception.base.BusinessException;
+import com.ecommerce.exception.cart.CartItemNotFoundException;
+import com.ecommerce.exception.cart.CartNotFoundException;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -14,9 +18,7 @@ public class Cart {
 
     /* CONSTRUCTOR */
     public Cart(Customer customer) {
-        if (customer == null)
-            this.returnNullException();
-
+        Objects.requireNonNull(customer, "Customer must not be null");
         this.id = UUID.randomUUID();
         this.customerID = customer.getId();
         this.createdAt = LocalDateTime.now();
@@ -43,8 +45,7 @@ public class Cart {
 
     /* METHODS */
     public void addToCart(CartItem cartItem) {
-        if (cartItem == null)
-            this.returnNullException();
+        Objects.requireNonNull(cartItem, "CartItem must not be null");
 
         Optional<CartItem> existingItem = this.items.stream().filter(
                 item -> item.getProduct().getId().equals(cartItem.getProduct().getId())
@@ -60,13 +61,10 @@ public class Cart {
             );
         } else
             this.items.add(cartItem);
-
-        System.out.println("Item Added Successfully");
     }
 
     public synchronized void removeFromCart(CartItem cartItem) {
-        if (cartItem == null)
-            this.returnNullException();
+        Objects.requireNonNull(cartItem, "CartItem must not be null");
 
         Optional<CartItem> existingItem = this.items.stream().filter(
                 item -> item.getProduct().getId().equals(cartItem.getProduct().getId())
@@ -75,38 +73,33 @@ public class Cart {
         if (existingItem.isPresent()) {
             CartItem item = existingItem.get();
             items.remove(item);
-            System.out.println("Item Deleted");
         } else
-            System.out.println("Item not Found");
+            throw new CartItemNotFoundException("CartItem not Found");
     }
 
-    public synchronized void updateItemQuantity(CartItem item, int quantity) {
-        if (item == null)
-            this.returnNullException();
+    public synchronized void updateItemQuantity(CartItem cartItem, int quantity) {
+        Objects.requireNonNull(cartItem, "CartItem must not be null");
 
         Optional<CartItem> existingItem = this.items.stream().filter(
-                cartItem -> item.getProduct().getId().equals(cartItem.getProduct().getId())
+                cartItem1 -> cartItem.getProduct().getId().equals(cartItem1.getProduct().getId())
         ).findFirst();
 
         if (existingItem.isPresent()) {
             if (quantity <= 0)
-                this.removeFromCart(item);
+                this.removeFromCart(cartItem);
             else {
                 existingItem.get().updateQuantity(quantity);
-                System.out.println("Item Quantity set's up");
             }
-        } else
-            System.out.println("Item not found");
+        } else throw new CartItemNotFoundException("CartItem not found");
     }
 
     public synchronized void decreaseItemQuantity(CartItem item) {
-        if (item == null)
-            this.returnNullException();
+        Objects.requireNonNull(item, "CartItem must not be null");
 
         CartItem cartItem = this.items.stream()
                 .filter(cartItem1 -> cartItem1.getProduct().getId().equals(item.getProduct().getId()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+                .orElseThrow(() -> new CartItemNotFoundException("CartItem not found"));
 
         if (cartItem.getQuantity() == 1)
             items.remove(cartItem);
@@ -115,8 +108,7 @@ public class Cart {
     }
 
     public synchronized void decreaseItemQuantity(CartItem item, int count) {
-        if (item == null)
-            this.returnNullException();
+        Objects.requireNonNull(item, "CartItem must not be null");
 
         if (count <= 0)
             throw new IllegalArgumentException("Quantity must be greater than ZERO");
@@ -124,7 +116,7 @@ public class Cart {
         CartItem cartItem = this.items.stream()
                 .filter(cartItem1 -> cartItem1.getProduct().getId().equals(item.getProduct().getId()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Item not found"));
+                .orElseThrow(() -> new CartItemNotFoundException("CartItem not found"));
 
         if (cartItem.getQuantity() <= count)
             items.remove(cartItem);
@@ -151,14 +143,10 @@ public class Cart {
     public void returnCartItems(List<CartItem> restoredItems) {
         Objects.requireNonNull(restoredItems, "RestoredItems must not be null");
         if (restoredItems.isEmpty())
-            throw new IllegalArgumentException("Restored Items must not be empty list");
+            throw new BusinessException("Restored Items must not be empty list");
 
         this.items.clear();
         this.items.addAll(restoredItems);
-    }
-
-    private void returnNullException() {
-        throw new NullPointerException("Null value is not a valid argument");
     }
     /* METHODS */
 }

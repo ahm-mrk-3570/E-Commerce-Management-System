@@ -1,8 +1,10 @@
 package com.ecommerce.model;
 
+import com.ecommerce.exception.product.InsufficientStockException;
 import com.ecommerce.model.enums.ProductStatus;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.UUID;
 
 public class Product {
@@ -19,10 +21,11 @@ public class Product {
     /* CONSTRUCTOR */
     public Product(String name, String description, BigDecimal price, int stock,
                    Category category, ProductStatus status) {
-        this.id = UUID.randomUUID();
-
-        if (name == null || description == null || price == null || category == null || status == null)
-            this.returnNullException();
+        Objects.requireNonNull(name, "Name must not be null");
+        Objects.requireNonNull(description, "Description must not be null");
+        Objects.requireNonNull(price, "Price must not be null");
+        Objects.requireNonNull(category, "Category must not be null");
+        Objects.requireNonNull(status, "Status must not be null");
 
         /* Name Validation */
         if (name.isBlank())
@@ -44,6 +47,7 @@ public class Product {
             throw new IllegalArgumentException("Stock must be greater or equal to ZERO");
         /* Stock Validation */
 
+        this.id = UUID.randomUUID();
         this.name = name;
         this.description = description;
         this.price = price;
@@ -72,8 +76,7 @@ public class Product {
 
     /* METHODS */
     public void updateName(String newName) {
-        if (newName == null)
-            this.returnNullException();
+        Objects.requireNonNull(name, "Name must not be null");
 
         if (newName.isBlank())
             throw new IllegalArgumentException("New Name must not be Empty");
@@ -82,8 +85,7 @@ public class Product {
     }
 
     public void updateDescription(String newDescription) {
-        if (newDescription == null)
-            this.returnNullException();
+        Objects.requireNonNull(newDescription, "Description must not be null");
 
         if (newDescription.isBlank())
             throw new IllegalArgumentException("New Description must not be Empty");
@@ -92,9 +94,7 @@ public class Product {
     }
 
     public synchronized void updatePrice(BigDecimal price) {
-        if (price == null) {
-            this.returnNullException();
-        }
+        Objects.requireNonNull(price, "Price must not be null");
 
         if (price.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("new price must be greater than ZERO");
@@ -103,8 +103,7 @@ public class Product {
     }
 
     public synchronized void updateStatus(ProductStatus status) {
-        if (status == null)
-            this.returnNullException();
+        Objects.requireNonNull(status, "Status must not be null");
 
         if (this.status == status)
             throw new IllegalArgumentException(String.format("This product is %s", status));
@@ -132,7 +131,7 @@ public class Product {
 
     public synchronized void decreaseStockCount() {
         if (this.stock == 0)
-            throw new IllegalArgumentException("Product stock must be greater oe equal than ZERO");
+            throw new InsufficientStockException("Product stock must be greater oe equal than ZERO");
         else {
             this.stock--;
         }
@@ -143,7 +142,7 @@ public class Product {
             throw new IllegalArgumentException("New Stock Quantity must be greater than ZERO");
 
         if (this.stock < quantity)
-            throw new IllegalArgumentException("Insufficient stock");
+            throw new InsufficientStockException("Insufficient stock");
 
         else {
             this.stock -= quantity;
@@ -153,11 +152,6 @@ public class Product {
     public boolean isAvailable() {
         return this.stock > 0 && this.status == ProductStatus.ACTIVE;
     }
-
-    private void returnNullException() {
-        throw new NullPointerException("Null value is not a valid argument");
-    }
-
     /* METHODS */
 
     /* OVERRIDE METHODS */

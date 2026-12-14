@@ -1,6 +1,8 @@
 package com.ecommerce.service;
 
 import com.ecommerce.discount.Discount;
+import com.ecommerce.exception.base.BusinessException;
+import com.ecommerce.exception.discount.DiscountNotFoundException;
 import com.ecommerce.repository.DiscountRepository;
 
 import java.math.BigDecimal;
@@ -51,7 +53,7 @@ public class DiscountService {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("amount must be greater than ZERO");
 
         Discount discount = discountRepository.findById(discountId)
-                .orElseThrow(() -> new IllegalArgumentException("Discount not found"));
+                .orElseThrow(() -> new DiscountNotFoundException("Discount not found"));
 
         return discount.useDiscount(amount);
     }
@@ -61,10 +63,10 @@ public class DiscountService {
     public void deleteDiscount(UUID discountId) {
         Objects.requireNonNull(discountId, "Discount Id must not be null");
         Discount discount = discountRepository.findById(discountId)
-                .orElseThrow(() -> new IllegalArgumentException("Discount not found"));
+                .orElseThrow(() -> new DiscountNotFoundException("Discount not found"));
 
         if (discount.getActive())
-            throw new IllegalArgumentException("Discount can't be deleted");
+            throw new BusinessException("Discount can't be deleted");
 
         discountRepository.deleteById(discountId);
     }

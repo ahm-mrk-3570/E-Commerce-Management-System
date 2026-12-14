@@ -1,6 +1,7 @@
 package com.ecommerce.model;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.UUID;
 
 public class CartItem {
@@ -12,8 +13,7 @@ public class CartItem {
 
     /* CONSTRUCTOR */
     public CartItem(Product product, int quantity) {
-        if (product == null)
-            this.returnNullException();
+        Objects.requireNonNull(product, "Product must not be null");
 
         this.id = UUID.randomUUID();
         this.product = product;
@@ -42,20 +42,20 @@ public class CartItem {
 
     public synchronized void increaseQuantity(int quantity) {
         if (quantity <= 0)
-            this.returnNullException();
+            throw new IllegalArgumentException("Quantity must be greater than ZERO");
         this.quantity = Math.addExact(this.quantity, quantity);
     }
 
     public synchronized void decreaseQuantity() {
         if (this.quantity == 1)
-            throw new IllegalArgumentException("Item quantity must be greater than ZERO");
+            throw new IllegalArgumentException("Quantity must be greater than ZERO");
         else
             this.quantity--;
     }
 
     public synchronized void decreaseQuantity(int quantity) {
         if (quantity <= 0)
-            this.returnNullException();
+            throw new IllegalArgumentException("Quantity must be greater than ZERO");
 
         if (this.quantity == 1)
             throw new IllegalArgumentException("Item quantity must be greater than ZERO");
@@ -70,14 +70,10 @@ public class CartItem {
 
     public void updateQuantity(int quantity) {
         if (quantity <= 0) {
-            throw new IllegalArgumentException("quantity must be greater than ZERO");
+            throw new IllegalArgumentException("Quantity must be greater than ZERO");
         }
 
         this.quantity = quantity;
-    }
-
-    private void returnNullException() {
-        throw new NullPointerException("Null value is not a valid argument");
     }
     /* METHODS */
 }

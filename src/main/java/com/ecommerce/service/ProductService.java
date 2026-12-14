@@ -1,5 +1,7 @@
 package com.ecommerce.service;
 
+import com.ecommerce.exception.product.ProductInUseException;
+import com.ecommerce.exception.product.ProductNotFoundException;
 import com.ecommerce.model.*;
 import com.ecommerce.model.enums.OrderStatus;
 import com.ecommerce.model.enums.ProductStatus;
@@ -25,8 +27,7 @@ public class ProductService {
 
     /* CREATE & GET PRODUCTS METHODS */
     public Product createProduct(Product product) {
-        if (product == null)
-            this.returnNullException();
+        Objects.requireNonNull(product, "Product must not be null");
         Optional<Product> existingProduct = productRepository.findById(product.getId());
 
         if (existingProduct.isPresent())
@@ -35,10 +36,9 @@ public class ProductService {
         return productRepository.save(product);
     }
 
-    public Optional<Product> getProductById(UUID id) {
-        if (id == null)
-            this.returnNullException();
-        return productRepository.findById(id);
+    public Optional<Product> getProductById(UUID productId) {
+        Objects.requireNonNull(productId, "ProductId must be not null");
+        return productRepository.findById(productId);
     }
 
     public List<Product> getAllProducts() {
@@ -53,14 +53,12 @@ public class ProductService {
     }
 
     public List<Product> getProductsByCategory(UUID categoryId) {
-        if (categoryId == null)
-            this.returnNullException();
+        Objects.requireNonNull(categoryId, "CategoryId must not be null");
         return productRepository.findByCategoryId(categoryId);
     }
 
     public List<Product> getProductsByStatus(ProductStatus status) {
-        if (status == null)
-            this.returnNullException();
+        Objects.requireNonNull(status, "Status must not be null");
         return productRepository.findByStatus(status);
     }
 
@@ -72,154 +70,113 @@ public class ProductService {
 
     /* EDIT PRODUCTS METHODS */
     public void updateProductName(UUID productId,String name) {
-        if (productId == null || name == null)
-            this.returnNullException();
-
-        if (name.isBlank())
-            throw new IllegalArgumentException("New Name must not be Empty");
-
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isPresent()) {
-            existingProduct.get().updateName(name);
-        } else {
-            throw new IllegalArgumentException("Product Not Found");
-        }
+        Objects.requireNonNull(productId, "ProductId must not be null");
+        Objects.requireNonNull(name, "Name must not be null");
+        if (name.isBlank()) throw new IllegalArgumentException("New Name must not be Empty");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        product.updateName(name);
     }
 
     public void updateProductPrice(UUID productId, BigDecimal newPrice) {
-        if (productId == null || newPrice == null)
-            this.returnNullException();
+        Objects.requireNonNull(productId, "ProductId must not be null");
+        Objects.requireNonNull(newPrice, "New Price must not be null");
 
         if (newPrice.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("New Price must be greater than ZERO");
 
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isPresent())
-            existingProduct.get().updatePrice(newPrice);
-        else
-            throw new IllegalArgumentException("Product Not found");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        product.updatePrice(newPrice);
     }
 
     public void updateProductStock(UUID productId, int newStock) {
-        if (productId == null)
-            this.returnNullException();
+        Objects.requireNonNull(productId, "ProductId must not be null");
 
         if (newStock < 0)
-            throw new IllegalArgumentException("Product Stock must be greater or equal to ZERO");
+            throw new IllegalArgumentException("Product Stock must be greater than ZERO");
 
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isPresent())
-            existingProduct.get().updateStock(newStock);
-        else
-            throw new IllegalArgumentException("Product Not found");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        product.updateStock(newStock);
     }
 
     public void increaseStock(UUID productId) {
-        if (productId == null)
-            this.returnNullException();
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isPresent())
-            existingProduct.get().increaseStockCount();
-        else
-            throw new IllegalArgumentException("Product Not Found");
+        Objects.requireNonNull(productId, "ProductId must not be null");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        product.increaseStockCount();
     }
 
     public void increaseStock(UUID productId, int quantity) {
-        if (productId == null)
-            this.returnNullException();
-
-        if (quantity <= 0)
-            throw new IllegalArgumentException("New Stock Quantity must be greater than ZERO");
-
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isPresent())
-            existingProduct.get().increaseStockCount(quantity);
-        else
-            throw new IllegalArgumentException("Product Not Found");
+        Objects.requireNonNull(productId, "ProductId must not be null");
+        if (quantity <= 0) throw new IllegalArgumentException("New Stock Quantity must be greater than ZERO");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        product.increaseStockCount(quantity);
     }
 
     public void decreaseStock(UUID productId) {
-        if (productId == null)
-            this.returnNullException();
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isPresent())
-            existingProduct.get().decreaseStockCount();
-        else
-            throw new IllegalArgumentException("Product Not Found");
+        Objects.requireNonNull(productId, "ProductId must not be null");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        product.decreaseStockCount();
     }
 
     public void decreaseStock(UUID productId, int quantity) {
-        if (productId == null)
-            this.returnNullException();
-
-        if (quantity <= 0)
-            throw new IllegalArgumentException("New Stock Quantity must be greater than ZERO");
-
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isPresent())
-            existingProduct.get().decreaseStockCount(quantity);
-        else
-            throw new IllegalArgumentException("Product Not Found");
+        Objects.requireNonNull(productId, "ProductId must not be null");
+        if (quantity <= 0) throw new IllegalArgumentException("New Stock Quantity must be greater than ZERO");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        product.decreaseStockCount();
     }
     /* EDIT PRODUCTS METHODS */
 
 
     /* STATE MANAGEMENT METHODS */
     public void activateProduct(UUID productId) {
-        if (productId == null)
-            this.returnNullException();
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isPresent()) {
-            existingProduct.get().updateStatus(ProductStatus.ACTIVE);
-        } else
-            throw new IllegalArgumentException("Product Not Found");
+        Objects.requireNonNull(productId, "ProductId must not be null");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        product.updateStatus(ProductStatus.ACTIVE);
     }
 
     public void deactivateProduct(UUID productId) {
-        if (productId == null)
-            this.returnNullException();
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isPresent()) {
-            existingProduct.get().updateStatus(ProductStatus.INACTIVE);
-        } else
-            throw new IllegalArgumentException("Product Not Found");
+        Objects.requireNonNull(productId, "ProductId must not be null");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        product.updateStatus(ProductStatus.INACTIVE);
     }
 
     public boolean isProductAvailable(UUID productId) {
-        if (productId == null)
-            this.returnNullException();
-
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isEmpty())
-            throw new IllegalArgumentException("Product Not Found");
-        return existingProduct.get().isAvailable();
+        Objects.requireNonNull(productId, "ProductId must not be null");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        return product.isAvailable();
     }
 
     public boolean hasEnoughStock(UUID productId, int quantity) {
-        if (productId == null)
-            this.returnNullException();
+        Objects.requireNonNull(productId, "ProductId must not be null");
 
         if (quantity <= 0)
             throw new IllegalArgumentException("Quantity must be greater than ZERO");
 
-        Optional<Product> existingProduct = productRepository.findById(productId);
-        if (existingProduct.isPresent())
-            return existingProduct.get().getStock() >= quantity;
-        else
-            throw new IllegalArgumentException("Product Not found");
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+        return product.getStock() >= quantity;
     }
     /* STATE MANAGEMENT METHODS */
 
     /* DELETE METHODS */
     public void deleteProduct(UUID productId) {
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
 
         List<Cart> carts = cartRepository.findAll();
 
         carts.forEach(cart -> cart.getItems().forEach(cartItem -> {
             if (cartItem.getProduct().getId().equals(productId))
-                throw new IllegalArgumentException("This product can't be deleted");
+                throw new ProductInUseException("This product can't be deleted");
         }));
 
         List<Order> ordersPending = orderRepository.findByStatus(OrderStatus.PENDING);
@@ -227,20 +184,17 @@ public class ProductService {
 
         ordersPending.forEach(order -> order.getItems().forEach(orderItem -> {
             if (orderItem.getProductId().equals(productId))
-                throw new IllegalArgumentException("This product can't be deleted");
+                throw new ProductInUseException("This product can't be deleted");
         }));
 
         ordersCancelled.forEach(order -> order.getItems().forEach(orderItem -> {
             if (orderItem.getProductId().equals(productId))
-                throw new IllegalArgumentException("This product can't be deleted");
+                throw new ProductInUseException("This product can't be deleted");
         }));
 
         productRepository.deleteById(productId);
     }
     /* DELETE METHODS */
 
-    private void returnNullException() {
-        throw new NullPointerException("Null value is not a valid argument");
-    }
     /* METHODS */
 }

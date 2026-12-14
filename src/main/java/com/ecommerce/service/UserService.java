@@ -1,5 +1,8 @@
 package com.ecommerce.service;
 
+import com.ecommerce.exception.base.BusinessException;
+import com.ecommerce.exception.user.UserExistException;
+import com.ecommerce.exception.user.UserNotFoundException;
 import com.ecommerce.model.User;
 import com.ecommerce.model.enums.UserRole;
 import com.ecommerce.repository.UserRepository;
@@ -28,16 +31,16 @@ public class UserService {
         Optional<User> existedUserById = userRepository.findById(newUser.getId());
         Optional<User> existedUserByEmail = userRepository.findByEmail(newUser.getEmail());
         if (existedUserById.isPresent())
-            throw new IllegalArgumentException("User exists");
+            throw new UserExistException("User exists");
         if (existedUserByEmail.isPresent())
-            throw new IllegalArgumentException("User Email exists");
+            throw new UserExistException("User Email exists");
 
         Pattern emailPattern = Pattern.compile(EMAIL_REGEX);
         Matcher emailMatcher = emailPattern.matcher(newUser.getEmail());
 
         if (emailMatcher.matches())
             return userRepository.save(newUser);
-        else throw new IllegalArgumentException("Email does not supported");
+        else throw new BusinessException("Email does not supported");
     }
 
     public Optional<User> getUserById(UUID userId) {
@@ -70,7 +73,7 @@ public class UserService {
         if (lastName.isBlank()) throw new IllegalArgumentException("LastName must not be empty");
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
 
         user.updateFirstName(firstName);
         user.updateLastName(lastName);
@@ -82,7 +85,7 @@ public class UserService {
         if (email.isBlank()) throw new IllegalArgumentException("Email must not be empty");
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
 
         Optional<User> userEmailExist = userRepository.findByEmail(email);
 
@@ -97,7 +100,7 @@ public class UserService {
 
         if (emailMatcher.matches())
             user.updateEmail(email);
-        else throw new IllegalArgumentException("Email does not supported");
+        else throw new BusinessException("Email does not supported");
     }
 
     public void updateUserPassword(UUID userId, String password) {
@@ -106,7 +109,7 @@ public class UserService {
         if (password.isBlank()) throw new IllegalArgumentException("Password must not be empty");
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
 
         String PASSWORD_REGEX = "^.*(?=.{8,})(?=..*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=]).*$";
         Pattern passwordPattern = Pattern.compile(PASSWORD_REGEX);
@@ -114,7 +117,7 @@ public class UserService {
 
         if (passwordMatcher.matches())
             user.updatePassword(password);
-        else throw new IllegalArgumentException("Password does not supported");
+        else throw new BusinessException("Password does not supported");
     }
     /* EDIT USER METHODS */
 
