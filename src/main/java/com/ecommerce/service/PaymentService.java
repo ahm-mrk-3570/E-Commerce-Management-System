@@ -45,7 +45,7 @@ public class PaymentService {
                 .orElseThrow(() -> new OrderNotFoundException("Order not found"));
 
         if (order.getTotalAmount().compareTo(amount) != 0)
-            throw new IllegalArgumentException("Total Amount doesn't equal to input amount");
+            throw new InvalidPaymentException("Total Amount doesn't equal to input amount");
 
         List<Payment> paymentByOrderId = paymentRepository.findByOrderId(orderId);
         if (!paymentByOrderId.isEmpty()) {
@@ -81,7 +81,7 @@ public class PaymentService {
                 }
 
                 return payment;
-            } else throw new BusinessException("Something went wrong");
+            } else throw new IllegalStateException("Something went wrong");
         } else {
             PaymentResult paymentResult = paymentProcessor1.process(orderId, amount, method);
             Payment payment = paymentRepository.save(new Payment(order, amount, method, paymentResult.getTransactionId()));

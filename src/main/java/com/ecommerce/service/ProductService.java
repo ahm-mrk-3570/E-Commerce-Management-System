@@ -128,7 +128,7 @@ public class ProductService {
         if (quantity <= 0) throw new IllegalArgumentException("New Stock Quantity must be greater than ZERO");
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException("Product not found"));
-        product.decreaseStockCount();
+        product.decreaseStockCount(quantity);
     }
     /* EDIT PRODUCTS METHODS */
 

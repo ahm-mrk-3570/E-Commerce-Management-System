@@ -5,6 +5,7 @@ import com.ecommerce.exception.base.ResourceNotFoundException;
 import com.ecommerce.exception.discount.DiscountNotFoundException;
 import com.ecommerce.exception.order.OrderNotFoundException;
 import com.ecommerce.exception.product.ProductNotFoundException;
+import com.ecommerce.exception.product.ProductUnavailableException;
 import com.ecommerce.exception.user.UserIsNotCustomerException;
 import com.ecommerce.exception.user.UserNotFoundException;
 import com.ecommerce.model.*;
@@ -106,7 +107,7 @@ public class OrderService {
                 orderItems.add(new OrderItem(product, cartItem.getQuantity()));
                 productDetail.put(product, cartItem.getQuantity());
             }
-            else throw new BusinessException("Product dont have enough Stock or product has been INACTIVE");
+            else throw new ProductUnavailableException("Product dont have enough Stock or product has been INACTIVE");
         });
         return orderItems;
     }

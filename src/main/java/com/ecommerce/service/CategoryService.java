@@ -1,7 +1,7 @@
 package com.ecommerce.service;
 
+import com.ecommerce.exception.Category.CategoryNotFoundException;
 import com.ecommerce.exception.base.BusinessException;
-import com.ecommerce.exception.base.ResourceNotFoundException;
 import com.ecommerce.model.Category;
 import com.ecommerce.model.Product;
 import com.ecommerce.repository.CategoryRepository;
@@ -50,7 +50,7 @@ public class CategoryService {
         Objects.requireNonNull(name, "Name must not be null");
         if (name.isBlank()) throw new IllegalArgumentException("Name must not be empty");
         Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+                .orElseThrow(() -> new CategoryNotFoundException("Category not found"));
         category.updateName(name);
     }
 
@@ -59,7 +59,7 @@ public class CategoryService {
         Objects.requireNonNull(description, "Description must not be null");
         if (description.isBlank()) throw new IllegalArgumentException("Description must not be empty");
         Category existingCategory = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+                .orElseThrow(() -> new CategoryNotFoundException("Category not found"));
         existingCategory.updateDescription(description);
     }
     /* EDIT CATEGORY METHODS */
@@ -68,7 +68,7 @@ public class CategoryService {
     public void deleteCategory(UUID categoryId) {
         Objects.requireNonNull(categoryId, "Category ID must not be null");
         Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+                .orElseThrow(() -> new CategoryNotFoundException("Category not found"));
         List<Product> categoryProducts = productRepository
                 .findAll()
                 .stream()

@@ -76,7 +76,7 @@ public class Product {
 
     /* METHODS */
     public void updateName(String newName) {
-        Objects.requireNonNull(name, "Name must not be null");
+        Objects.requireNonNull(newName, "Name must not be null");
 
         if (newName.isBlank())
             throw new IllegalArgumentException("New Name must not be Empty");

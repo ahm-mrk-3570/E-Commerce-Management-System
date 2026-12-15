@@ -1,5 +1,7 @@
 package com.ecommerce.discount;
 
+import com.ecommerce.exception.discount.InvalidDiscountException;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -154,8 +156,8 @@ public abstract class Discount {
         if (amount.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("Amount must be greater than ZERO");
 
-        if (!isValid()) throw new IllegalArgumentException("Discount isn't possible");
-        if (!isValidTime()) throw new IllegalArgumentException("Discount is not within its validity period");
+        if (!isValid()) throw new InvalidDiscountException("Discount isn't possible");
+        if (!isValidTime()) throw new InvalidDiscountException("Discount is not within its validity period");
         if (!(this.minimumPurchase == null)) {
             if (this.minimumPurchase.compareTo(amount) > 0)
                 throw new IllegalArgumentException(
