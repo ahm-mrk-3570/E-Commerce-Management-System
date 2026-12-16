@@ -3,13 +3,18 @@ package com.ecommerce.model;
 import com.ecommerce.exception.base.BusinessException;
 import com.ecommerce.model.enums.UserRole;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public abstract class User {
+public abstract class User implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 12L;
+
     /* FIELDS */
     private final UUID id;
     private String firstName;

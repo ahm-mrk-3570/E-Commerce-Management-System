@@ -1,6 +1,7 @@
 package com.ecommerce.repository;
 
 import com.ecommerce.model.Order;
+import com.ecommerce.model.Product;
 import com.ecommerce.model.enums.OrderStatus;
 
 import java.time.LocalDateTime;
@@ -8,6 +9,18 @@ import java.util.*;
 
 public class OrderRepositoryClass implements OrderRepository {
     private final Map<UUID, Order> orders = new HashMap<>();
+
+    @Override
+    public Map<UUID, Order> getDataSnapshot() {
+        return Map.copyOf(orders);
+    }
+
+    @Override
+    public void restoreData(Map<UUID, Order> data) {
+        Objects.requireNonNull(data, "Order data must not be null");
+        orders.clear();
+        this.orders.putAll(data);
+    }
 
     @Override
     public List<Order> findByCustomerId(UUID customerID) {

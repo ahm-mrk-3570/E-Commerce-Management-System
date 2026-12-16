@@ -1,11 +1,24 @@
 package com.ecommerce.repository;
 
 import com.ecommerce.discount.Discount;
+import com.ecommerce.model.Product;
 
 import java.util.*;
 
 public class DiscountRepositoryClass implements DiscountRepository {
     private final Map<UUID, Discount> discounts = new HashMap<>();
+
+    @Override
+    public Map<UUID, Discount> getDataSnapshot() {
+        return Map.copyOf(discounts);
+    }
+
+    @Override
+    public void restoreData(Map<UUID, Discount> data) {
+        Objects.requireNonNull(data, "Discount data must not be null");
+        discounts.clear();
+        this.discounts.putAll(data);
+    }
 
     @Override
     public List<Discount> findByName(String name) {

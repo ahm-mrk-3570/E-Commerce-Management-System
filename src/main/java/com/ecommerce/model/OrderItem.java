@@ -1,10 +1,15 @@
 package com.ecommerce.model;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.Objects;
 import java.util.UUID;
 
-public class OrderItem {
+public class OrderItem implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 9L;
+
     /* FIELDS */
     private final UUID id = UUID.randomUUID();
     private final UUID productId;

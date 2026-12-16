@@ -2,12 +2,13 @@ package com.ecommerce.discount;
 
 import com.ecommerce.exception.discount.InvalidDiscountException;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
-public abstract class Discount {
+public abstract class Discount implements Serializable {
     private final UUID id;
     private String name;
     private String description;

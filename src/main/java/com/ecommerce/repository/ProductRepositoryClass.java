@@ -9,6 +9,18 @@ public class ProductRepositoryClass implements ProductRepository {
     private final Map<UUID, Product> products = new HashMap<>();
 
     @Override
+    public Map<UUID, Product> getDataSnapshot() {
+        return Map.copyOf(products);
+    }
+
+    @Override
+    public void restoreData(Map<UUID, Product> data) {
+        Objects.requireNonNull(data, "Product data must not be null");
+        products.clear();
+        this.products.putAll(data);
+    }
+
+    @Override
     public List<Product> findByName(String name) {
         return products
                 .values()

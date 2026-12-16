@@ -1,9 +1,14 @@
 package com.ecommerce.model;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.Objects;
 import java.util.UUID;
 
-public final class Category {
+public final class Category implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 6L;
+
     /* FIELDS */
     private final UUID id;
     private String name;

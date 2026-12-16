@@ -3,11 +3,16 @@ package com.ecommerce.model;
 import com.ecommerce.exception.product.InsufficientStockException;
 import com.ecommerce.model.enums.ProductStatus;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.Objects;
 import java.util.UUID;
 
-public class Product {
+public class Product implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 11L;
+
     /* FIELDS */
     private final UUID id;
     private String name;

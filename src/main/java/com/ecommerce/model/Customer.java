@@ -3,11 +3,16 @@ package com.ecommerce.model;
 import com.ecommerce.exception.base.ResourceNotFoundException;
 import com.ecommerce.model.enums.UserRole;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-public class Customer extends User {
+public class Customer extends User implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 7L;
+
     /* FIELDS */
     private List<Address> addresses;
     private Cart cart;

@@ -1,11 +1,24 @@
 package com.ecommerce.repository;
 
 import com.ecommerce.model.Category;
+import com.ecommerce.model.Product;
 
 import java.util.*;
 
 public class CategoryRepositoryClass implements CategoryRepository {
     private final Map<UUID, Category> categories = new HashMap<>();
+
+    @Override
+    public Map<UUID, Category> getDataSnapshot() {
+        return Map.copyOf(categories);
+    }
+
+    @Override
+    public void restoreData(Map<UUID, Category> data) {
+        Objects.requireNonNull(data, "Category data must not be null");
+        categories.clear();
+        this.categories.putAll(data);
+    }
 
     @Override
     public List<Category> findByName(String name) {

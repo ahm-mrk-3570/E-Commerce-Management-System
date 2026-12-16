@@ -4,12 +4,17 @@ import com.ecommerce.exception.payment.InvalidPaymentException;
 import com.ecommerce.model.enums.PaymentMethod;
 import com.ecommerce.model.enums.PaymentStatus;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
-public class Payment {
+public class Payment implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 10L;
+
     /* FIELDS */
     private final UUID id;
     private final UUID orderId;

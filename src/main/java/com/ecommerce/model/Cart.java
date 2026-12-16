@@ -4,11 +4,16 @@ import com.ecommerce.exception.base.BusinessException;
 import com.ecommerce.exception.cart.CartItemNotFoundException;
 import com.ecommerce.exception.cart.CartNotFoundException;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 
-public class Cart {
+public class Cart implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 4L;
+
     /* FIELDS */
     private final UUID id;
     private final UUID customerID;

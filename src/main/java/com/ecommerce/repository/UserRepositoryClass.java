@@ -9,6 +9,18 @@ public class UserRepositoryClass implements UserRepository {
     private final Map<UUID, User> users = new HashMap<>();
 
     @Override
+    public Map<UUID, User> getDataSnapshot() {
+        return Map.copyOf(users);
+    }
+
+    @Override
+    public void restoreData(Map<UUID, User> data) {
+        Objects.requireNonNull(data, "User data must not be null");
+        users.clear();
+        this.users.putAll(data);
+    }
+
+    @Override
     public Optional<User> findByEmail(String email) {
         Objects.requireNonNull(email, "Email must not be null");
         if (email.isBlank()) throw new IllegalArgumentException("Email must not be empty");

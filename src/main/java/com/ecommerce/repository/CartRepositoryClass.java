@@ -1,11 +1,24 @@
 package com.ecommerce.repository;
 
 import com.ecommerce.model.Cart;
+import com.ecommerce.model.Product;
 
 import java.util.*;
 
 public class CartRepositoryClass implements CartRepository {
     private final Map<UUID, Cart> carts = new HashMap<>();
+
+    @Override
+    public Map<UUID, Cart> getDataSnapshot() {
+        return Map.copyOf(carts);
+    }
+
+    @Override
+    public void restoreData(Map<UUID, Cart> data) {
+        Objects.requireNonNull(data, "Cart data must not be null");
+        carts.clear();
+        carts.putAll(data);
+    }
 
     @Override
     public List<Cart> findByCustomerId(UUID customerID) {

@@ -4,13 +4,18 @@ import com.ecommerce.discount.Discount;
 import com.ecommerce.exception.order.InvalidOrderStatusException;
 import com.ecommerce.model.enums.OrderStatus;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-public class Order {
+public class Order implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 8L;
+
     /* FIELDS */
     private final UUID id;
     private final UUID customerID;

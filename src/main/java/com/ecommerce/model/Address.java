@@ -1,9 +1,14 @@
 package com.ecommerce.model;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.Objects;
 import java.util.UUID;
 
-public record Address(UUID id, String country, String city, String street , String postalCode) {
+public record Address(UUID id, String country, String city, String street , String postalCode) implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 2L;
+
     public Address {
         Objects.requireNonNull(id, "Id must not be null");
         Objects.requireNonNull(country, "Country must not be null");

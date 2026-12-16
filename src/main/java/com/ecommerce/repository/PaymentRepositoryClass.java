@@ -1,12 +1,25 @@
 package com.ecommerce.repository;
 
 import com.ecommerce.model.Payment;
+import com.ecommerce.model.Product;
 import com.ecommerce.model.enums.PaymentStatus;
 
 import java.util.*;
 
-public class PaymentRepositoryClass implements PaymentRepository{
+public class PaymentRepositoryClass implements PaymentRepository {
     private final Map<UUID, Payment> payments = new HashMap<>();
+
+    @Override
+    public Map<UUID, Payment> getDataSnapshot() {
+        return Map.copyOf(payments);
+    }
+
+    @Override
+    public void restoreData(Map<UUID, Payment> data) {
+        Objects.requireNonNull(data, "Payment data must not be null");
+        payments.clear();
+        this.payments.putAll(data);
+    }
 
     @Override
     public List<Payment> findByOrderId(UUID orderId) {
