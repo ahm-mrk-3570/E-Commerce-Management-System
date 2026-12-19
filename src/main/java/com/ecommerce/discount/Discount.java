@@ -1,14 +1,18 @@
 package com.ecommerce.discount;
 
 import com.ecommerce.exception.discount.InvalidDiscountException;
+import com.ecommerce.util.Identifiable;
 
+import java.io.IOException;
+import java.io.ObjectOutputStream;
+import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
-public abstract class Discount implements Serializable {
+public abstract class Discount implements Serializable, Identifiable {
     private final UUID id;
     private String name;
     private String description;
@@ -18,6 +22,9 @@ public abstract class Discount implements Serializable {
     private int usageLimit;
     private int usageCount = 0;
     private BigDecimal minimumPurchase;
+
+    @Serial
+    private static final long serialVersionUID = 13L;
 
     public Discount(String name, String description, LocalDateTime startDate, LocalDateTime endDate,
                     boolean active, int usageLimit) {
@@ -48,67 +55,67 @@ public abstract class Discount implements Serializable {
         return id;
     }
 
-    public String getName() {
+    public synchronized String getName() {
         return name;
     }
 
-    public String getDescription() {
+    public synchronized String getDescription() {
         return description;
     }
 
-    public LocalDateTime getStartDate() {
+    public synchronized LocalDateTime getStartDate() {
         return startDate;
     }
 
-    public LocalDateTime getEndDate() {
+    public synchronized LocalDateTime getEndDate() {
         return endDate;
     }
 
-    public boolean getActive() {
+    public synchronized boolean getActive() {
         return active;
     }
 
-    public int getUsageLimit() {
+    public synchronized int getUsageLimit() {
         return usageLimit;
     }
 
-    public int getUsageCount() {
+    public synchronized int getUsageCount() {
         return usageCount;
     }
 
-    public BigDecimal getMinimumPurchase() {
+    public synchronized BigDecimal getMinimumPurchase() {
         return minimumPurchase;
     }
     /* GETTERS */
 
     /* METHODS */
 
-    public void updateName(String name) {
+    public synchronized void updateName(String name) {
         Objects.requireNonNull(name, "Name must not be null");
         if (name.isBlank()) throw new IllegalArgumentException("Name must not be empty");
         this.name = name;
     }
 
-    public void updateDescription(String description) {
+    public synchronized void updateDescription(String description) {
         if (description.isBlank()) throw new IllegalArgumentException("Description must not be empty");
         this.description = description;
     }
 
-    public void updateActive(boolean active) {
+    public synchronized void updateActive(boolean active) {
         if (active == this.active)
             return;
 
         this.active = active;
     }
 
-    public void increaseUsageLimit(int usageLimit) {
+    public synchronized void increaseUsageLimit(int usageLimit) {
         if (usageLimit < 0)
             throw new IllegalArgumentException("Usage Limit must be greater or equal to ZERO");
 
         this.usageLimit = Math.addExact(this.usageLimit, usageLimit);
     }
 
-    public void setMinimumPurchase(BigDecimal minimumPurchase) {
+    public synchronized void setMinimumPurchase(BigDecimal minimumPurchase) {
         Objects.requireNonNull(minimumPurchase, "Minimum Purchase must not be null");
 
         if (minimumPurchase.compareTo(BigDecimal.ZERO) <= 0)
@@ -117,11 +124,11 @@ public abstract class Discount implements Serializable {
         this.minimumPurchase = minimumPurchase;
     }
 
-    public void deleteMinimumPurchase() {
+    public synchronized void deleteMinimumPurchase() {
         this.minimumPurchase = null;
     }
 
-    public void updateDate(LocalDateTime startDate, LocalDateTime endDate) {
+    public synchronized void updateDate(LocalDateTime startDate, LocalDateTime endDate) {
         Objects.requireNonNull(startDate, "StartDate must not be null");
         Objects.requireNonNull(endDate, "EndDate must not be null");
 
@@ -140,6 +147,8 @@ public abstract class Discount implements Serializable {
     }
 
     public synchronized void decreaseUsageCount() {
+        if (usageCount == 0)
+            throw new InvalidDiscountException("usageCount must be greater than ZERO");
         this.usageCount--;
     }
 
@@ -147,7 +156,7 @@ public abstract class Discount implements Serializable {
         return this.active && this.usageCount < this.usageLimit;
     }
 
-    private boolean isValidTime() {
+    private synchronized boolean isValidTime() {
         LocalDateTime localDateTime = LocalDateTime.now();
         return !localDateTime.isBefore(this.startDate) && !localDateTime.isAfter(this.endDate);
     }
@@ -184,4 +193,11 @@ public abstract class Discount implements Serializable {
     /* ABSTRACT METHODS */
     protected abstract BigDecimal calculateDiscount(BigDecimal amount);
     /* ABSTRACT METHODS */
+
+    /* SERIALIZATION */
+    @Serial
+    private synchronized void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+    /* SERIALIZATION */
 }

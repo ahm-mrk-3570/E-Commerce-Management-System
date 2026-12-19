@@ -1,5 +1,7 @@
 package com.ecommerce.model;
 
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -13,7 +15,7 @@ public class CartItem implements Serializable {
     /* FIELDS */
     private final UUID id;
     private final Product product;
-    private volatile int quantity;
+    private int quantity;
     /* FIELDS */
 
     /* CONSTRUCTOR */
@@ -37,7 +39,7 @@ public class CartItem implements Serializable {
 
     public Product getProduct() { return product; }
 
-    public int getQuantity() { return quantity; }
+    public synchronized int getQuantity() { return quantity; }
     /* GETTERS */
 
     /* METHODS */
@@ -62,18 +64,18 @@ public class CartItem implements Serializable {
         if (quantity <= 0)
             throw new IllegalArgumentException("Quantity must be greater than ZERO");
 
-        if (this.quantity == 1)
+        if (quantity >= this.quantity)
             throw new IllegalArgumentException("Item quantity must be greater than ZERO");
         else
             this.quantity -= quantity;
     }
 
-    public BigDecimal getSubtotal() {
+    public synchronized BigDecimal getSubtotal() {
         BigDecimal productPrice = product.getPrice();
         return productPrice.multiply(BigDecimal.valueOf(quantity));
     }
 
-    public void updateQuantity(int quantity) {
+    public synchronized void updateQuantity(int quantity) {
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than ZERO");
         }
@@ -81,4 +83,11 @@ public class CartItem implements Serializable {
         this.quantity = quantity;
     }
     /* METHODS */
+
+    /* SERIALIZATION */
+    @Serial
+    private synchronized void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+    /* SERIALIZATION */
 }

@@ -1,5 +1,6 @@
 package com.ecommerce.service;
 
+import com.ecommerce.concurrent.CommerceLock;
 import com.ecommerce.exception.Category.CategoryNotFoundException;
 import com.ecommerce.exception.base.BusinessException;
 import com.ecommerce.model.Category;
@@ -15,6 +16,7 @@ import java.util.UUID;
 public class CategoryService {
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private final CommerceLock lock = CommerceLock.getInstance();
 
     public CategoryService(CategoryRepository categoryRepository, ProductRepository productRepository) {
         this.categoryRepository = categoryRepository;
@@ -24,8 +26,10 @@ public class CategoryService {
     /* METHODS */
     /* CREATE & GET CATEGORY METHODS */
     public Category createCategory(Category category) {
-        Objects.requireNonNull(category, "Category must not be null");
-        return categoryRepository.save(category);
+        synchronized (lock) {
+            Objects.requireNonNull(category, "Category must not be null");
+            return categoryRepository.save(category);
+        }
     }
 
     public Optional<Category> getCategoryById(UUID categoryId) {
@@ -46,38 +50,44 @@ public class CategoryService {
 
     /* EDIT CATEGORY METHODS */
     public void updateCategoryName(UUID categoryId, String name) {
-        Objects.requireNonNull(categoryId, "CategoryId must not be null");
-        Objects.requireNonNull(name, "Name must not be null");
-        if (name.isBlank()) throw new IllegalArgumentException("Name must not be empty");
-        Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new CategoryNotFoundException("Category not found"));
-        category.updateName(name);
+        synchronized (lock) {
+            Objects.requireNonNull(categoryId, "CategoryId must not be null");
+            Objects.requireNonNull(name, "Name must not be null");
+            if (name.isBlank()) throw new IllegalArgumentException("Name must not be empty");
+            Category category = categoryRepository.findById(categoryId)
+                    .orElseThrow(() -> new CategoryNotFoundException("Category not found"));
+            category.updateName(name);
+        }
     }
 
     public void updateCategoryDescription(UUID categoryId, String description) {
-        Objects.requireNonNull(categoryId, "CategoryId must not be null");
-        Objects.requireNonNull(description, "Description must not be null");
-        if (description.isBlank()) throw new IllegalArgumentException("Description must not be empty");
-        Category existingCategory = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new CategoryNotFoundException("Category not found"));
-        existingCategory.updateDescription(description);
+        synchronized (lock) {
+            Objects.requireNonNull(categoryId, "CategoryId must not be null");
+            Objects.requireNonNull(description, "Description must not be null");
+            if (description.isBlank()) throw new IllegalArgumentException("Description must not be empty");
+            Category existingCategory = categoryRepository.findById(categoryId)
+                    .orElseThrow(() -> new CategoryNotFoundException("Category not found"));
+            existingCategory.updateDescription(description);
+        }
     }
     /* EDIT CATEGORY METHODS */
 
     /* DELETE METHODS */
     public void deleteCategory(UUID categoryId) {
-        Objects.requireNonNull(categoryId, "Category ID must not be null");
-        Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new CategoryNotFoundException("Category not found"));
-        List<Product> categoryProducts = productRepository
-                .findAll()
-                .stream()
-                .filter(product -> product.getCategory().getId().equals(category.getId()))
-                .toList();
+        synchronized (lock) {
+            Objects.requireNonNull(categoryId, "Category ID must not be null");
+            Category category = categoryRepository.findById(categoryId)
+                    .orElseThrow(() -> new CategoryNotFoundException("Category not found"));
+            List<Product> categoryProducts = productRepository
+                    .findAll()
+                    .stream()
+                    .filter(product -> product.getCategory().getId().equals(category.getId()))
+                    .toList();
 
             if (categoryProducts.isEmpty())
                 categoryRepository.deleteById(categoryId);
             else throw new BusinessException("There are some products that They have this category");
+        }
     }
     /* DELETE METHODS */
 

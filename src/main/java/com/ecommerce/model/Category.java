@@ -1,11 +1,15 @@
 package com.ecommerce.model;
 
+import com.ecommerce.util.Identifiable;
+
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.Objects;
 import java.util.UUID;
 
-public final class Category implements Serializable {
+public final class Category implements Serializable, Identifiable {
     @Serial
     private static final long serialVersionUID = 6L;
 
@@ -34,11 +38,11 @@ public final class Category implements Serializable {
         return id;
     }
 
-    public String getName() {
+    public synchronized String getName() {
         return name;
     }
 
-    public String getDescription() {
+    public synchronized String getDescription() {
         return description;
     }
     /* GETTERS */
@@ -52,13 +56,13 @@ public final class Category implements Serializable {
         }
     }
 
-    public void updateName(String name) {
+    public synchronized void updateName(String name) {
         Objects.requireNonNull(name, "Name must not be null");
         validateNotBlank(name);
         this.name = name;
     }
 
-    public void updateDescription(String description) {
+    public synchronized void updateDescription(String description) {
         Objects.requireNonNull(description, "Description must not be null");
         validateNotBlank(description);
         this.description = description;
@@ -67,7 +71,7 @@ public final class Category implements Serializable {
 
     /* Override Methods */
     @Override
-    public String toString() {
+    public synchronized String toString() {
         return String.format(
                 """
                 Category Name: %s
@@ -76,4 +80,11 @@ public final class Category implements Serializable {
                 this.name, this.description);
     }
     /* Override Methods */
+
+    /* SERIALIZATION */
+    @Serial
+    private synchronized void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+    /* SERIALIZATION */
 }

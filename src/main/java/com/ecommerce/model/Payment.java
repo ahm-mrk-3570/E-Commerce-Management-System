@@ -3,7 +3,10 @@ package com.ecommerce.model;
 import com.ecommerce.exception.payment.InvalidPaymentException;
 import com.ecommerce.model.enums.PaymentMethod;
 import com.ecommerce.model.enums.PaymentStatus;
+import com.ecommerce.util.Identifiable;
 
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -11,7 +14,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
-public class Payment implements Serializable {
+public class Payment implements Serializable, Identifiable {
     @Serial
     private static final long serialVersionUID = 10L;
 
@@ -61,7 +64,7 @@ public class Payment implements Serializable {
         return method;
     }
 
-    public PaymentStatus getStatus() {
+    public synchronized PaymentStatus getStatus() {
         return status;
     }
 
@@ -75,7 +78,7 @@ public class Payment implements Serializable {
     /* GETTERS */
 
     /* METHODS */
-    public void updateStatus(PaymentStatus newStatus) {
+    public synchronized void updateStatus(PaymentStatus newStatus) {
         Objects.requireNonNull(newStatus, "New Status must not be null");
 
         switch (this.status) {
@@ -99,8 +102,15 @@ public class Payment implements Serializable {
         this.status = newStatus;
     }
 
-    public boolean isSuccessful() {
+    public synchronized boolean isSuccessful() {
         return this.status == PaymentStatus.SUCCESS;
     }
     /* METHODS */
+
+    /* SERIALIZATION */
+    @Serial
+    private synchronized void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+    /* SERIALIZATION */
 }

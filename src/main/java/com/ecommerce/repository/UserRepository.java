@@ -1,6 +1,5 @@
 package com.ecommerce.repository;
 
-import com.ecommerce.model.Cart;
 import com.ecommerce.model.User;
 import com.ecommerce.model.enums.UserRole;
 
@@ -15,4 +14,6 @@ public interface UserRepository extends Repository<User, UUID> {
     boolean existsByEmail(String email);
     Map<UUID, User> getDataSnapshot();
     void restoreData(Map<UUID, User> data);
+    User saveIfUnique(User data);
+    void updateIfEmailUnique(UUID id, String email);
 }

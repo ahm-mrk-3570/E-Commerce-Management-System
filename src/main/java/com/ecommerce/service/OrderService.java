@@ -1,5 +1,6 @@
 package com.ecommerce.service;
 
+import com.ecommerce.concurrent.CommerceLock;
 import com.ecommerce.exception.base.BusinessException;
 import com.ecommerce.exception.base.ResourceNotFoundException;
 import com.ecommerce.exception.discount.DiscountNotFoundException;
@@ -22,6 +23,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final DiscountService discountService;
+    private final CommerceLock lock = CommerceLock.getInstance();
 
     public OrderService(OrderRepository orderRepository, ProductRepository productRepository, UserRepository userRepository, DiscountService discountService) {
         Objects.requireNonNull(orderRepository, "OrderRepository must not be null");
@@ -170,19 +172,21 @@ public class OrderService {
     }
 
     public Order placeOrder(UUID customerId, Address address, UUID discountId) {
-        Objects.requireNonNull(customerId, "CustomerId must not be null");
-        Objects.requireNonNull(address, "Address must not be null");
+        synchronized (lock) {
+            Objects.requireNonNull(customerId, "CustomerId must not be null");
+            Objects.requireNonNull(address, "Address must not be null");
 
-        Customer customer = userExist(customerId);
-        Address shippingAddress = addressExists(address, customer);
+            Customer customer = userExist(customerId);
+            Address shippingAddress = addressExists(address, customer);
 
-        Discount discount = null;
+            Discount discount = null;
 
-        if (discountId != null)
-            discount = discountService.getDiscountById(discountId)
-                .orElseThrow(() -> new DiscountNotFoundException("Discount not found"));
+            if (discountId != null)
+                discount = discountService.getDiscountById(discountId)
+                        .orElseThrow(() -> new DiscountNotFoundException("Discount not found"));
 
-        return checkout(customer, shippingAddress, discount);
+            return checkout(customer, shippingAddress, discount);
+        }
     }
 
     public BigDecimal calculateOrderTotal(UUID orderId) {
@@ -222,21 +226,25 @@ public class OrderService {
 
     /* EDIT ORDERS METHODS */
     public void updateOrderStatus(UUID orderId) {
-        Objects.requireNonNull(orderId, "Order Id must not be null");
-        Order order = orderRepository
-                .findById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
+        synchronized (lock) {
+            Objects.requireNonNull(orderId, "Order Id must not be null");
+            Order order = orderRepository
+                    .findById(orderId)
+                    .orElseThrow(() -> new OrderNotFoundException("Order not found"));
 
-        order.advanceStatus();
+            order.advanceStatus();
+        }
     }
 
     public void cancelOrder(UUID orderId) {
-        Objects.requireNonNull(orderId, "Order Id must not be null");
-        Order order = orderRepository
-                .findById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
+        synchronized (lock) {
+            Objects.requireNonNull(orderId, "Order Id must not be null");
+            Order order = orderRepository
+                    .findById(orderId)
+                    .orElseThrow(() -> new OrderNotFoundException("Order not found"));
 
-        order.cancel();
+            order.cancel();
+        }
     }
     /* EDIT ORDERS METHODS */
 }

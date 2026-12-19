@@ -11,13 +11,23 @@ public class OrderRepositoryClass implements OrderRepository {
     private final Map<UUID, Order> orders = new HashMap<>();
 
     @Override
-    public Map<UUID, Order> getDataSnapshot() {
+    public synchronized Map<UUID, Order> getDataSnapshot() {
         return Map.copyOf(orders);
     }
 
     @Override
-    public void restoreData(Map<UUID, Order> data) {
+    public synchronized void restoreData(Map<UUID, Order> data) {
         Objects.requireNonNull(data, "Order data must not be null");
+
+        if (data.values().stream().anyMatch(Objects::isNull)
+                || data.keySet().stream().anyMatch(Objects::isNull))
+            throw new IllegalArgumentException("Some data are null in this MAP");
+
+        data.forEach((uuid, order) -> {
+            if (!uuid.equals(order.getId()))
+                throw new IllegalArgumentException("Data is broken");
+        });
+
         orders.clear();
         this.orders.putAll(data);
     }
@@ -25,12 +35,18 @@ public class OrderRepositoryClass implements OrderRepository {
     @Override
     public List<Order> findByCustomerId(UUID customerID) {
         Objects.requireNonNull(customerID, "CustomerId must not be null");
-        return orders.values().stream().filter(order -> order.getCustomerID().equals(customerID)).toList();
+        Map<UUID, Order> orders = getDataSnapshot();
+        return orders
+                .values()
+                .stream()
+                .filter(order -> order.getCustomerID().equals(customerID))
+                .toList();
     }
 
     @Override
     public List<Order> findByStatus(OrderStatus status) {
         Objects.requireNonNull(status, "Status must not be null");
+        Map<UUID, Order> orders = getDataSnapshot();
         return orders.values().stream().filter(order -> order.getStatus().equals(status)).toList();
     }
 
@@ -39,9 +55,10 @@ public class OrderRepositoryClass implements OrderRepository {
         Objects.requireNonNull(firstDate, "firstDate must not be null");
         Objects.requireNonNull(lastDate, "lastDate must not be null");
 
-        if (!firstDate.isBefore(lastDate))
+        if (firstDate.isAfter(lastDate))
             throw new IllegalArgumentException("firstDate is after lastDate");
 
+        Map<UUID, Order> orders = getDataSnapshot();
         return orders
                 .values()
                 .stream()
@@ -51,20 +68,21 @@ public class OrderRepositoryClass implements OrderRepository {
     }
 
     @Override
-    public Order save(Order order) {
+    public synchronized Order save(Order order) {
         Objects.requireNonNull(order, "Order must not be null");
         orders.put(order.getId(), order);
         return order;
     }
 
     @Override
-    public Optional<Order> findById(UUID orderId) {
+    public synchronized Optional<Order> findById(UUID orderId) {
         Objects.requireNonNull(orderId, "OrderId must not be null");
         return Optional.ofNullable(orders.get(orderId));
     }
 
     @Override
     public List<Order> findAll() {
+        Map<UUID, Order> orders = getDataSnapshot();
         return orders
                 .values()
                 .stream()
@@ -72,7 +90,7 @@ public class OrderRepositoryClass implements OrderRepository {
     }
 
     @Override
-    public void deleteById(UUID orderId) {
+    public synchronized void deleteById(UUID orderId) {
         Objects.requireNonNull(orderId, "OrderId must not be null");
         orders.remove(orderId);
     }

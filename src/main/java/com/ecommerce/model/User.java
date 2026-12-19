@@ -2,7 +2,10 @@ package com.ecommerce.model;
 
 import com.ecommerce.exception.base.BusinessException;
 import com.ecommerce.model.enums.UserRole;
+import com.ecommerce.util.Identifiable;
 
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -11,7 +14,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public abstract class User implements Serializable {
+public abstract class User implements Serializable, Identifiable {
     @Serial
     private static final long serialVersionUID = 12L;
 
@@ -65,16 +68,20 @@ public abstract class User implements Serializable {
         return id;
     }
 
-    public String getFirstName() {
+    public synchronized String getFirstName() {
         return firstName;
     }
 
-    public String getLastName() {
+    public synchronized String getLastName() {
         return lastName;
     }
 
-    public String getEmail() {
+    public synchronized String getEmail() {
         return email;
+    }
+
+    public synchronized String getPasswordHash() {
+        return passwordHash;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -92,31 +99,50 @@ public abstract class User implements Serializable {
         return password;
     }
 
-    public void updateFirstName(String newFirstName) {
+    public synchronized void updateFirstName(String newFirstName) {
         Objects.requireNonNull(newFirstName, "FirstName must not be null");
         if (newFirstName.isBlank()) throw new IllegalArgumentException("FirstName must not be empty");
         this.firstName = newFirstName;
     }
 
-    public void updateLastName(String newLastName) {
+    public synchronized void updateLastName(String newLastName) {
         Objects.requireNonNull(newLastName, "LastName must not be null");
         if (newLastName.isBlank()) throw new IllegalArgumentException("LastName must not be empty");
-        this.firstName = newLastName;
+        this.lastName = newLastName;
     }
 
-    public void updateEmail(String email) {
+    public synchronized void updateEmail(String email) {
         Objects.requireNonNull(email, "Email must not be null");
         if (email.isBlank()) throw new IllegalArgumentException("Email must not be empty");
-        this.email = email;
+
+        Pattern pattern = Pattern.compile(EMAIL_REGEX);
+        Matcher matcher = pattern.matcher(email);
+
+        if (matcher.matches())
+            this.email = email;
+        else throw new IllegalArgumentException("Email format doesnt supported");
     }
 
-    public void updatePassword(String password) {
-        this.passwordHash = hashPassword(password);
+    public synchronized void updatePassword(String password) {
+        Objects.requireNonNull(password, "Password must not be null");
+        Pattern passwordPattern = Pattern.compile(PASSWORD_REGEX);
+        Matcher passwordMatcher = passwordPattern.matcher(password);
+
+        if (passwordMatcher.matches())
+            this.passwordHash = hashPassword(password);
+        else throw new BusinessException("Password does not supported");
     }
 
     @Override
-    public String toString() {
+    public synchronized String toString() {
         return String.format("This Account Belonging to %s %s", getFirstName(), getLastName());
     }
     /* METHODS */
+
+    /* SERIALIZATION */
+    @Serial
+    private synchronized void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+    /* SERIALIZATION */
 }

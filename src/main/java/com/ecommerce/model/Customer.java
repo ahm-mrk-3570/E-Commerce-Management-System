@@ -3,6 +3,8 @@ package com.ecommerce.model;
 import com.ecommerce.exception.base.ResourceNotFoundException;
 import com.ecommerce.model.enums.UserRole;
 
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -14,8 +16,8 @@ public class Customer extends User implements Serializable {
     private static final long serialVersionUID = 7L;
 
     /* FIELDS */
-    private List<Address> addresses;
-    private Cart cart;
+    private final List<Address> addresses;
+    private final Cart cart;
     /* FIELDS */
 
     /* CONSTRUCTOR */
@@ -32,22 +34,22 @@ public class Customer extends User implements Serializable {
     /* CONSTRUCTOR */
 
     /* GETTERS */
-    public Cart getCart() {
+    public synchronized Cart getCart() {
         return cart;
     }
 
-    public List<Address> getAddresses() {
+    public synchronized List<Address> getAddresses() {
         return List.copyOf(addresses);
     }
     /* GETTERS */
 
     /* METHODS */
-    public void addAddress(Address address) {
+    public synchronized void addAddress(Address address) {
         Objects.requireNonNull(address, "Address must not be null");
         addresses.add(address);
     }
 
-    public void removeAddress(Address address) {
+    public synchronized void removeAddress(Address address) {
         Objects.requireNonNull(address, "Address must not be null");
 
         Address existingAddress = addresses
@@ -59,4 +61,11 @@ public class Customer extends User implements Serializable {
         addresses.remove(existingAddress);
     }
     /* METHODS */
+
+    /* SERIALIZATION */
+    @Serial
+    private synchronized void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+    /* SERIALIZATION */
 }

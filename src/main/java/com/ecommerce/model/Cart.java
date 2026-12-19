@@ -2,15 +2,17 @@ package com.ecommerce.model;
 
 import com.ecommerce.exception.base.BusinessException;
 import com.ecommerce.exception.cart.CartItemNotFoundException;
-import com.ecommerce.exception.cart.CartNotFoundException;
+import com.ecommerce.util.Identifiable;
 
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 
-public class Cart implements Serializable {
+public class Cart implements Serializable, Identifiable {
     @Serial
     private static final long serialVersionUID = 4L;
 
@@ -39,7 +41,7 @@ public class Cart implements Serializable {
         return customerID;
     }
 
-    public List<CartItem> getItems() {
+    public synchronized List<CartItem> getItems() {
         return List.copyOf(items);
     }
 
@@ -49,7 +51,7 @@ public class Cart implements Serializable {
     /* GETTERS */
 
     /* METHODS */
-    public void addToCart(CartItem cartItem) {
+    public synchronized void addToCart(CartItem cartItem) {
         Objects.requireNonNull(cartItem, "CartItem must not be null");
 
         Optional<CartItem> existingItem = this.items.stream().filter(
@@ -129,23 +131,23 @@ public class Cart implements Serializable {
             cartItem.decreaseQuantity(count);
     }
 
-    public void clearCart() {
+    public synchronized void clearCart() {
         items.clear();
     }
 
-    public BigDecimal getTotalAmount() {
+    public synchronized BigDecimal getTotalAmount() {
         return items.stream().map(CartItem::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    public boolean isEmpty() {
+    public synchronized boolean isEmpty() {
         return items.isEmpty();
     }
 
-    public int getItemCount() {
+    public synchronized int getItemCount() {
         return items.size();
     }
 
-    public void returnCartItems(List<CartItem> restoredItems) {
+    public synchronized void returnCartItems(List<CartItem> restoredItems) {
         Objects.requireNonNull(restoredItems, "RestoredItems must not be null");
         if (restoredItems.isEmpty())
             throw new BusinessException("Restored Items must not be empty list");
@@ -154,4 +156,11 @@ public class Cart implements Serializable {
         this.items.addAll(restoredItems);
     }
     /* METHODS */
+
+    /* SERIALIZATION */
+    @Serial
+    private synchronized void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+    /* SERIALIZATION */
 }

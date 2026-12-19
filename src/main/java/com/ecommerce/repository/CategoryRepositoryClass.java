@@ -9,13 +9,23 @@ public class CategoryRepositoryClass implements CategoryRepository {
     private final Map<UUID, Category> categories = new HashMap<>();
 
     @Override
-    public Map<UUID, Category> getDataSnapshot() {
+    public synchronized Map<UUID, Category> getDataSnapshot() {
         return Map.copyOf(categories);
     }
 
     @Override
-    public void restoreData(Map<UUID, Category> data) {
+    public synchronized void restoreData(Map<UUID, Category> data) {
         Objects.requireNonNull(data, "Category data must not be null");
+
+        if (data.values().stream().anyMatch(Objects::isNull)
+                || data.keySet().stream().anyMatch(Objects::isNull))
+            throw new IllegalArgumentException("Some data are null in this MAP");
+
+        data.forEach((uuid, category) -> {
+            if (!uuid.equals(category.getId()))
+                throw new IllegalArgumentException("Data is broken");
+        });
+
         categories.clear();
         this.categories.putAll(data);
     }
@@ -24,6 +34,7 @@ public class CategoryRepositoryClass implements CategoryRepository {
     public List<Category> findByName(String name) {
         Objects.requireNonNull(name, "Name must not be null");
         if (name.isBlank()) throw new IllegalArgumentException("Name must not be empty");
+        Map<UUID, Category> categories = getDataSnapshot();
         return categories
                 .values()
                 .stream()
@@ -33,20 +44,21 @@ public class CategoryRepositoryClass implements CategoryRepository {
     }
 
     @Override
-    public Category save(Category category) {
+    public synchronized Category save(Category category) {
         Objects.requireNonNull(category, "Category must not be null");
         categories.put(category.getId(), category);
         return category;
     }
 
     @Override
-    public Optional<Category> findById(UUID id) {
+    public synchronized Optional<Category> findById(UUID id) {
         Objects.requireNonNull(id, "Id must not be null");
         return Optional.ofNullable(categories.get(id));
     }
 
     @Override
     public List<Category> findAll() {
+        Map<UUID, Category> categories = getDataSnapshot();
         return categories
                 .values()
                 .stream()
@@ -54,7 +66,7 @@ public class CategoryRepositoryClass implements CategoryRepository {
     }
 
     @Override
-    public void deleteById(UUID id) {
+    public synchronized void deleteById(UUID id) {
         Objects.requireNonNull(id, "Id must not be null");
         categories.remove(id);
     }

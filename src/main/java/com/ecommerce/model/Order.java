@@ -3,7 +3,10 @@ package com.ecommerce.model;
 import com.ecommerce.discount.Discount;
 import com.ecommerce.exception.order.InvalidOrderStatusException;
 import com.ecommerce.model.enums.OrderStatus;
+import com.ecommerce.util.Identifiable;
 
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -12,7 +15,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-public class Order implements Serializable {
+public class Order implements Serializable, Identifiable {
     @Serial
     private static final long serialVersionUID = 8L;
 
@@ -80,11 +83,11 @@ public class Order implements Serializable {
         return customerID;
     }
 
-    public List<OrderItem> getItems() {
+    public synchronized List<OrderItem> getItems() {
         return List.copyOf(items);
     }
 
-    public OrderStatus getStatus() {
+    public synchronized OrderStatus getStatus() {
         return status;
     }
 
@@ -119,7 +122,7 @@ public class Order implements Serializable {
     /* GETTERS */
 
     /* METHODS */
-    public void advanceStatus() {
+    public synchronized void advanceStatus() {
         switch (this.status) {
             case OrderStatus.CANCELLED -> throw new InvalidOrderStatusException("You can't change Cancelled Status");
             case OrderStatus.DELIVERED -> throw new InvalidOrderStatusException("You can't change Delivered Status");
@@ -130,7 +133,7 @@ public class Order implements Serializable {
         }
     }
 
-    public void cancel() {
+    public synchronized void cancel() {
         if (this.status == OrderStatus.DELIVERED ||
                 this.status == OrderStatus.CONFIRMED ||
                 this.status == OrderStatus.SHIPPED ||
@@ -139,8 +142,15 @@ public class Order implements Serializable {
         this.status = OrderStatus.CANCELLED;
     }
 
-    public int getItemCount() {
+    public synchronized int getItemCount() {
         return items.size();
     }
     /* METHODS */
+
+    /* SERIALIZATION */
+    @Serial
+    private synchronized void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+    /* SERIALIZATION */
 }

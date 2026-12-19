@@ -2,14 +2,18 @@ package com.ecommerce.model;
 
 import com.ecommerce.exception.product.InsufficientStockException;
 import com.ecommerce.model.enums.ProductStatus;
+import com.ecommerce.util.Identifiable;
 
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
-public class Product implements Serializable {
+public class Product implements Serializable, Identifiable {
     @Serial
     private static final long serialVersionUID = 11L;
 
@@ -18,7 +22,7 @@ public class Product implements Serializable {
     private String name;
     private String description;
     private BigDecimal price;
-    private volatile int stock;
+    private int stock;
     private final Category category;
     private ProductStatus status;
     /* FIELDS */
@@ -62,25 +66,24 @@ public class Product implements Serializable {
     }
     /* CONSTRUCTOR */
 
-
     /* GETTERS */
     public UUID getId() { return id; }
 
-    public String getName() { return name; }
+    public synchronized String getName() { return name; }
 
-    public String getDescription() { return description; }
+    public synchronized String getDescription() { return description; }
 
-    public BigDecimal getPrice() { return price; }
+    public synchronized BigDecimal getPrice() { return price; }
 
-    public int getStock() { return stock; }
+    public synchronized int getStock() { return stock; }
 
     public Category getCategory() { return category; }
 
-    public ProductStatus getStatus() { return status; }
+    public synchronized ProductStatus getStatus() { return status; }
     /* GETTERS */
 
     /* METHODS */
-    public void updateName(String newName) {
+    public synchronized void updateName(String newName) {
         Objects.requireNonNull(newName, "Name must not be null");
 
         if (newName.isBlank())
@@ -89,7 +92,7 @@ public class Product implements Serializable {
         this.name = newName;
     }
 
-    public void updateDescription(String newDescription) {
+    public synchronized void updateDescription(String newDescription) {
         Objects.requireNonNull(newDescription, "Description must not be null");
 
         if (newDescription.isBlank())
@@ -135,8 +138,8 @@ public class Product implements Serializable {
     }
 
     public synchronized void decreaseStockCount() {
-        if (this.stock == 0)
-            throw new InsufficientStockException("Product stock must be greater oe equal than ZERO");
+        if (this.stock <= 0)
+            throw new InsufficientStockException("Product stock must be greater or equal to ZERO");
         else {
             this.stock--;
         }
@@ -150,11 +153,11 @@ public class Product implements Serializable {
             throw new InsufficientStockException("Insufficient stock");
 
         else {
-            this.stock -= quantity;
+            this.stock = Math.subtractExact(this.stock, quantity);
         }
     }
 
-    public boolean isAvailable() {
+    public synchronized boolean isAvailable() {
         return this.stock > 0 && this.status == ProductStatus.ACTIVE;
     }
     /* METHODS */
@@ -162,7 +165,7 @@ public class Product implements Serializable {
     /* OVERRIDE METHODS */
 
     @Override
-    public String toString() {
+    public synchronized String toString() {
         return String.format(
                 """
                 {
@@ -182,4 +185,11 @@ public class Product implements Serializable {
         );
     }
     /* OVERRIDE METHODS */
+
+    /* SERIALIZATION */
+    @Serial
+    private synchronized void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+    /* SERIALIZATION */
 }

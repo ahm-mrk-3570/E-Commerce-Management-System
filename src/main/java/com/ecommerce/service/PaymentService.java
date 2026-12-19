@@ -1,11 +1,12 @@
 package com.ecommerce.service;
 
-import com.ecommerce.exception.base.BusinessException;
+import com.ecommerce.concurrent.CommerceLock;
 import com.ecommerce.exception.order.OrderNotFoundException;
 import com.ecommerce.exception.payment.InvalidPaymentException;
 import com.ecommerce.exception.payment.PaymentNotFoundException;
 import com.ecommerce.model.Order;
 import com.ecommerce.model.Payment;
+import com.ecommerce.model.enums.OrderStatus;
 import com.ecommerce.model.enums.PaymentMethod;
 import com.ecommerce.model.enums.PaymentStatus;
 import com.ecommerce.payment.PaymentProcessor;
@@ -22,78 +23,79 @@ import java.util.UUID;
 public class PaymentService {
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
-    private final PaymentProcessor paymentProcessor1;
+    private final PaymentProcessor paymentProcessor;
+    private final CommerceLock lock = CommerceLock.getInstance();
 
-    public PaymentService(OrderRepository orderRepository, PaymentRepository paymentRepository, PaymentProcessor paymentProcessor1) {
+    public PaymentService(OrderRepository orderRepository, PaymentRepository paymentRepository, PaymentProcessor paymentProcessor) {
         Objects.requireNonNull(orderRepository, "OrderRepository must not be null");
         Objects.requireNonNull(paymentRepository, "PaymentRepository must not be null");
-        Objects.requireNonNull(paymentProcessor1, "PaymentProcessor must not be null");
+        Objects.requireNonNull(paymentProcessor, "PaymentProcessor must not be null");
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
-        this.paymentProcessor1 = paymentProcessor1;
+        this.paymentProcessor = paymentProcessor;
     }
 
     public Payment processPayment(UUID orderId, BigDecimal amount, PaymentMethod method) {
-        Objects.requireNonNull(orderId, "Order Id must not be null");
-        Objects.requireNonNull(amount, "Amount must not be null");
-        Objects.requireNonNull(method, "Payment Method must not be null");
+        synchronized (lock) {
+            Objects.requireNonNull(orderId, "Order Id must not be null");
+            Objects.requireNonNull(amount, "Amount must not be null");
+            Objects.requireNonNull(method, "Payment Method must not be null");
 
-        if (amount.compareTo(BigDecimal.ZERO) <= 0)
-            throw new IllegalArgumentException("Amount must be greater than ZERO");
+            if (amount.compareTo(BigDecimal.ZERO) <= 0)
+                throw new IllegalArgumentException("Amount must be greater than ZERO");
 
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
+            Order order = orderRepository.findById(orderId)
+                    .orElseThrow(() -> new OrderNotFoundException("Order not found"));
 
-        if (order.getTotalAmount().compareTo(amount) != 0)
-            throw new InvalidPaymentException("Total Amount doesn't equal to input amount");
+            if (order.getTotalAmount().compareTo(amount) != 0)
+                throw new InvalidPaymentException("Total Amount doesn't equal to input amount");
 
-        List<Payment> paymentByOrderId = paymentRepository.findByOrderId(orderId);
-        if (!paymentByOrderId.isEmpty()) {
-            boolean hasAnyCompletedPayment = paymentByOrderId
-                    .stream()
-                    .anyMatch(payment -> payment.getStatus().equals(PaymentStatus.SUCCESS));
-            boolean hasAnyFailedPayment = paymentByOrderId
-                    .stream()
-                    .anyMatch(payment -> payment.getStatus().equals(PaymentStatus.FAILED));
-            boolean hasAnyPendingPayment = paymentByOrderId
-                    .stream()
-                    .anyMatch(payment -> payment.getStatus().equals(PaymentStatus.PENDING));
-            boolean hasAnyRefundedPayment = paymentByOrderId
-                    .stream()
-                    .anyMatch(payment -> payment.getStatus().equals(PaymentStatus.REFUNDED));
+            if (order.getStatus().equals(OrderStatus.CANCELLED)
+                    || order.getStatus().equals(OrderStatus.DELIVERED)
+                    || order.getStatus().equals(OrderStatus.SHIPPED))
+                throw new InvalidPaymentException("This order can not be continued");
 
-            if (hasAnyCompletedPayment)
-                throw new InvalidPaymentException("This order has completed Payment.");
+            List<Payment> paymentByOrderId = paymentRepository.findByOrderId(orderId);
+            if (!paymentByOrderId.isEmpty()) {
+                boolean hasAnyCompletedPayment = paymentByOrderId
+                        .stream()
+                        .anyMatch(payment -> payment.getStatus().equals(PaymentStatus.SUCCESS));
+                boolean hasAnyFailedPayment = paymentByOrderId
+                        .stream()
+                        .anyMatch(payment -> payment.getStatus().equals(PaymentStatus.FAILED));
+                boolean hasAnyPendingPayment = paymentByOrderId
+                        .stream()
+                        .anyMatch(payment -> payment.getStatus().equals(PaymentStatus.PENDING));
+                boolean hasAnyRefundedPayment = paymentByOrderId
+                        .stream()
+                        .anyMatch(payment -> payment.getStatus().equals(PaymentStatus.REFUNDED));
 
-            if (hasAnyRefundedPayment)
-                throw new InvalidPaymentException("This order has Refunded Payment.");
+                if (hasAnyCompletedPayment)
+                    throw new InvalidPaymentException("This order has completed Payment.");
 
-            if (hasAnyPendingPayment)
-                throw new InvalidPaymentException("There is already a pending payment for this order.");
-            else if (hasAnyFailedPayment) {
-                PaymentResult paymentResult = paymentProcessor1.process(orderId, amount, method);
-                Payment payment = paymentRepository.save(new Payment(order, amount, method, paymentResult.getTransactionId()));
+                if (hasAnyRefundedPayment)
+                    throw new InvalidPaymentException("This order has Refunded Payment.");
 
-                if (paymentResult.isSuccess()) {
-                    payment.updateStatus(PaymentStatus.SUCCESS);
-                } else {
-                    payment.updateStatus(PaymentStatus.FAILED);
-                }
-
-                return payment;
-            } else throw new IllegalStateException("Something went wrong");
-        } else {
-            PaymentResult paymentResult = paymentProcessor1.process(orderId, amount, method);
-            Payment payment = paymentRepository.save(new Payment(order, amount, method, paymentResult.getTransactionId()));
-
-            if (paymentResult.isSuccess()) {
-                payment.updateStatus(PaymentStatus.SUCCESS);
-            } else {
-                payment.updateStatus(PaymentStatus.FAILED);
-            }
-
-            return payment;
+                if (hasAnyPendingPayment)
+                    throw new InvalidPaymentException("There is already a pending payment for this order.");
+                else if (hasAnyFailedPayment)
+                    return executePayment(amount, method, order);
+                else throw new IllegalStateException("Something went wrong");
+            } else
+                return executePayment(amount, method, order);
         }
+    }
+
+    private Payment executePayment(BigDecimal amount, PaymentMethod method, Order order) {
+        PaymentResult paymentResult = paymentProcessor.process(order.getId(), amount, method);
+        Payment payment = paymentRepository.save(new Payment(order, amount, method, paymentResult.getTransactionId()));
+
+        if (paymentResult.isSuccess()) {
+            payment.updateStatus(PaymentStatus.SUCCESS);
+        } else {
+            payment.updateStatus(PaymentStatus.FAILED);
+        }
+        return payment;
     }
 
     public Optional<Payment> getPaymentById(UUID paymentId) {
@@ -121,44 +123,47 @@ public class PaymentService {
     }
 
     public void refundPayment(UUID paymentId) {
-        Objects.requireNonNull(paymentId, "Payment Id must not be null");
-        Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new PaymentNotFoundException("Payment not found"));
+        synchronized (lock) {
+            Objects.requireNonNull(paymentId, "Payment Id must not be null");
+            Payment payment = paymentRepository.findById(paymentId)
+                    .orElseThrow(() -> new PaymentNotFoundException("Payment not found"));
 
-        payment.updateStatus(PaymentStatus.REFUNDED);
+            if (payment.getStatus().equals(PaymentStatus.SUCCESS))
+                payment.updateStatus(PaymentStatus.REFUNDED);
+            else throw new InvalidPaymentException("Payment can't be continued");
+        }
     }
 
     public Payment retryPayment(UUID paymentId, PaymentMethod method) {
-        Objects.requireNonNull(paymentId, "Payment Id must not be null");
-        Objects.requireNonNull(method, "Payment Method must not be null");
-        Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new PaymentNotFoundException("Payment not found"));
+        synchronized (lock) {
+            Objects.requireNonNull(paymentId, "Payment Id must not be null");
+            Objects.requireNonNull(method, "Payment Method must not be null");
+            Payment payment = paymentRepository.findById(paymentId)
+                    .orElseThrow(() -> new PaymentNotFoundException("Payment not found"));
 
-        Order order = orderRepository.findById(payment.getOrderId())
-                .orElseThrow(() -> new OrderNotFoundException("Order not found"));
+            if (!payment.getStatus().equals(PaymentStatus.FAILED))
+                throw new InvalidPaymentException("this order hasn't permission to retry");
 
-        if (!payment.getStatus().equals(PaymentStatus.FAILED))
-            throw new InvalidPaymentException("this order hasn't permission to retry");
+            Order order = orderRepository.findById(payment.getOrderId())
+                    .orElseThrow(() -> new OrderNotFoundException("Order not found"));
 
-        List<Payment> payments = paymentRepository.findByOrderId(order.getId());
+            if (order.getStatus().equals(OrderStatus.CANCELLED)
+                    || order.getStatus().equals(OrderStatus.DELIVERED)
+                    || order.getStatus().equals(OrderStatus.SHIPPED))
+                throw new InvalidPaymentException("This order can not be continued");
 
-        payments.forEach(payment1 -> {
-            if (!payment1.getId().equals(paymentId)) {
-                if (payment1.getStatus() == PaymentStatus.SUCCESS
-                        || payment1.getStatus() == PaymentStatus.PENDING)
-                    throw new InvalidPaymentException("Retry isn't possible");
-            }
-        });
+            List<Payment> payments = paymentRepository.findByOrderId(order.getId());
 
-        PaymentResult paymentResult = paymentProcessor1.process(order.getId(), payment.getAmount(), method);
-        Payment payment1 = paymentRepository.save(new Payment(order, payment.getAmount(), method, paymentResult.getTransactionId()));
+            payments.forEach(payment1 -> {
+                if (!payment1.getId().equals(paymentId)) {
+                    if (payment1.getStatus() == PaymentStatus.SUCCESS
+                            || payment1.getStatus() == PaymentStatus.PENDING)
+                        throw new InvalidPaymentException("Retry isn't possible");
+                }
+            });
 
-        if (paymentResult.isSuccess()) {
-            payment1.updateStatus(PaymentStatus.SUCCESS);
-        } else {
-            payment1.updateStatus(PaymentStatus.FAILED);
+            return executePayment(payment.getAmount(), method, order);
         }
-
-        return payment1;
     }
+
 }

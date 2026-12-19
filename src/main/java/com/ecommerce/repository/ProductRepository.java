@@ -16,4 +16,5 @@ public interface ProductRepository extends Repository<Product, UUID> {
     List<Product> findAvailableProducts();
     Map<UUID, Product> getDataSnapshot();
     void restoreData(Map<UUID, Product> data);
+    Product saveIfNotExists(Product product);
 }
